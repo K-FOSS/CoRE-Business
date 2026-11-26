@@ -22,6 +22,11 @@ gateway:
 mastodon:
   domain: ''
   maxTootChars: 5000
+  gateway:
+    # The streaming endpoint uses long-lived SSE/WebSocket connections and
+    # disables these route timeouts explicitly in the HTTPRoute template.
+    webRequestTimeout: '30s'
+    webBackendRequestTimeout: '15s'
   image:
     repository: 'ghcr.io/glitch-soc/mastodon'
     tag: 'v4.7.6@sha256:b25e1b8ac3b43c0552fa1b44666c16f2c81576cc6e80170d692148a9c7687d4b'

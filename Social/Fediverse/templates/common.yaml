@@ -68,6 +68,17 @@ serviceAccount:
     annotations:
       argocd.argoproj.io/sync-wave: '-10'
 
+{{- if .Values.mastodon.oidc.enabled }}
+configMaps:
+  mastodon-omniauth-host:
+    forceRename: 'mastodon-omniauth-host'
+    includeInChecksum: true
+    includeChecksumInControllers: ['web', 'sidekiq', 'migrate']
+    data:
+      'zz_omniauth_host.rb': |
+        OmniAuth.config.full_host = {{ printf "https://%s" .Values.mastodon.domain | quote }}
+{{- end }}
+
 controllers:
   web:
     annotations:
@@ -953,6 +964,30 @@ podMonitor:
       - port: 'metrics'
         path: '/metrics'
 persistence:
+  {{- if .Values.mastodon.oidc.enabled }}
+  omniauth-host:
+    type: 'configMap'
+    identifier: 'mastodon-omniauth-host'
+    items:
+      - key: 'zz_omniauth_host.rb'
+        path: 'zz_omniauth_host.rb'
+    advancedMounts:
+      web:
+        web:
+          - path: '/opt/mastodon/config/initializers/zz_omniauth_host.rb'
+            subPath: 'zz_omniauth_host.rb'
+            readOnly: true
+      sidekiq:
+        sidekiq:
+          - path: '/opt/mastodon/config/initializers/zz_omniauth_host.rb'
+            subPath: 'zz_omniauth_host.rb'
+            readOnly: true
+      migrate:
+        migrate:
+          - path: '/opt/mastodon/config/initializers/zz_omniauth_host.rb'
+            subPath: 'zz_omniauth_host.rb'
+            readOnly: true
+  {{- end }}
   upload-tmp:
     type: 'persistentVolumeClaim'
     storageClass: {{ .Values.mastodon.uploadTmp.storageClass | quote }}
@@ -1025,8 +1060,8 @@ route:
               type: 'PathPrefix'
               value: '/'
         timeouts:
-          request: '0s'
-          backendRequest: '0s'
+          request: {{ .Values.mastodon.gateway.webRequestTimeout | quote }}
+          backendRequest: {{ .Values.mastodon.gateway.webBackendRequestTimeout | quote }}
         backendRefs:
           - identifier: 'web'
             port: 3000
