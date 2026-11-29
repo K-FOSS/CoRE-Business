@@ -10,3 +10,12 @@ spec:
       name: {{ $mastodonRoute.name | quote }}
   loadBalancer:
     type: 'RoundRobin'
+  healthCheck:
+    passive:
+      consecutive5XxErrors: 5
+      baseEjectionTime: '30s'
+      maxEjectionPercent: 50
+  circuitBreaker:
+    maxPendingRequests: 256
+    maxParallelRequests: 1024
+    maxParallelRetries: 0
