@@ -1,0 +1,12 @@
+{{- $mastodonRoute := include "bjw-s.common.lib.route.getByIdentifier" (dict "rootContext" . "id" "mastodon") | fromYaml -}}
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: BackendTrafficPolicy
+metadata:
+  name: {{ printf "%s-mastodon-load-balancing" .Release.Name | quote }}
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: {{ $mastodonRoute.name | quote }}
+  loadBalancer:
+    type: 'RoundRobin'
