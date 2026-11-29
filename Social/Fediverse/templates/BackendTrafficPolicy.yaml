@@ -18,4 +18,16 @@ spec:
   circuitBreaker:
     maxPendingRequests: 256
     maxParallelRequests: 1024
-    maxParallelRetries: 0
+    maxParallelRetries: 16
+  retry:
+    numRetries: 1
+    retryOn:
+      triggers:
+        - 'connect-failure'
+        - 'reset-before-request'
+        - 'refused-stream'
+    perRetry:
+      backOff:
+        baseInterval: '100ms'
+        maxInterval: '500ms'
+      timeout: '3s'
