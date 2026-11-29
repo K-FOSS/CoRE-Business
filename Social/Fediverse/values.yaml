@@ -93,8 +93,8 @@ mastodon:
   resources:
     web:
       requests:
-        cpu: '164m'
-        memory: '1Gi'
+        cpu: '256m'
+        memory: '2Gi'
       limits:
         memory: '4Gi'
         cpu: '256m'
