@@ -8,6 +8,33 @@ spec:
     - group: gateway.networking.k8s.io
       kind: HTTPRoute
       name: {{ $mastodonRoute.name | quote }}
+  compressor:
+    - minContentLength: 1024
+      type: 'Zstd'
+      zstd: {}
+    - gzip: {}
+      minContentLength: 1024
+      type: 'Gzip'
+  connection:
+    bufferLimit: 256Ki
+  dns:
+    dnsRefreshRate: '3m'
+    respectDnsTtl: true
+  http2:
+    maxConcurrentStreams: 512
+    onInvalidMessage: 'TerminateStream'
+  httpUpgrade:
+    - type: 'websocket'
+  tcpKeepalive:
+    idleTime: '60s'
+    interval: '20s'
+    probes: 9
+  timeout:
+    http:
+      connectionIdleTimeout: '300s'
+      maxConnectionDuration: '3600s'
+    tcp:
+      connectTimeout: '5s'
   loadBalancer:
     type: 'RoundRobin'
   healthCheck:
