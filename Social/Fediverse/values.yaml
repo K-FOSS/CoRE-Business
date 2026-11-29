@@ -47,7 +47,7 @@ mastodon:
     port: 5432
     # Mastodon creates this many connections per web, streaming and Sidekiq
     # process. The site-local psql endpoint provides transaction pooling.
-    poolSize: 2
+    poolSize: 10
     replica:
       # Enable only after the PostgreSQL owner publishes a hot-replica DNS
       # endpoint for this database and confirms its replication lag budget.
@@ -232,7 +232,7 @@ tranquil:
     port: 5432
     # Tranquil uses one SQLx pool for reads, writes and migrations. Keep this
     # bounded because each Tranquil replica creates its own pool.
-    maxConnections: 2
+    maxConnections: 10
     minConnections: 2
     acquireTimeoutSeconds: 10
     crossplaneProvider: ''
