@@ -47,7 +47,7 @@ mastodon:
     port: 5432
     # Mastodon creates this many connections per web, streaming and Sidekiq
     # process. The site-local psql endpoint provides transaction pooling.
-    poolSize: 20
+    poolSize: 2
     replica:
       # Enable only after the PostgreSQL owner publishes a hot-replica DNS
       # endpoint for this database and confirms its replication lag budget.
@@ -77,6 +77,10 @@ mastodon:
     web: 3
     streaming: 3
     sidekiq: 3
+  concurrency:
+    webWorkers: 2
+    maxThreads: 2
+    sidekiqThreads: 2
   scheduling:
     topologyKey: 'kubernetes.io/hostname'
     whenUnsatisfiable: 'DoNotSchedule'
@@ -92,7 +96,8 @@ mastodon:
         cpu: '164m'
         memory: '1Gi'
       limits:
-        memory: '2Gi'
+        memory: '4Gi'
+        cpu: '256m'
     streaming:
       requests:
         cpu: '100m'
@@ -227,7 +232,7 @@ tranquil:
     port: 5432
     # Tranquil uses one SQLx pool for reads, writes and migrations. Keep this
     # bounded because each Tranquil replica creates its own pool.
-    maxConnections: 20
+    maxConnections: 2
     minConnections: 2
     acquireTimeoutSeconds: 10
     crossplaneProvider: ''

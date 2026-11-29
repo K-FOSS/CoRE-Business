@@ -130,6 +130,8 @@ controllers:
         args: ['bundle', 'exec', 'rails', 'server', '-p', '3000']
         env:
           {{- include "mastodon.runtimeEnv" . | nindent 10 }}
+          WEB_CONCURRENCY: {{ .Values.mastodon.concurrency.webWorkers | quote }}
+          MAX_THREADS: {{ .Values.mastodon.concurrency.maxThreads | quote }}
           MASTODON_PROMETHEUS_EXPORTER_ENABLED: {{ .Values.mastodon.monitoring.enabled | quote }}
           MASTODON_PROMETHEUS_EXPORTER_LOCAL: 'false'
           MASTODON_PROMETHEUS_EXPORTER_WEB_DETAILED_METRICS: {{ .Values.mastodon.monitoring.webDetailedMetrics | quote }}
@@ -328,7 +330,7 @@ controllers:
       sidekiq:
         image:
           {{- toYaml .Values.mastodon.image | nindent 10 }}
-        args: ['bundle', 'exec', 'sidekiq']
+        args: ['bundle', 'exec', 'sidekiq', '-c', {{ .Values.mastodon.concurrency.sidekiqThreads | quote }}]
         env:
           {{- include "mastodon.runtimeEnv" . | nindent 10 }}
           MASTODON_PROMETHEUS_EXPORTER_ENABLED: {{ .Values.mastodon.monitoring.enabled | quote }}
