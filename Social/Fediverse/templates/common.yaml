@@ -84,6 +84,8 @@ controllers:
     annotations:
       argocd.argoproj.io/sync-wave: '20'
     replicas: {{ .Values.mastodon.replicas.web }}
+    horizontalPodAutoscaler:
+      {{- toYaml .Values.mastodon.autoscaling.web | nindent 6 }}
     strategy: 'RollingUpdate'
     rollingUpdate:
       unavailable: 1
@@ -210,6 +212,8 @@ controllers:
     annotations:
       argocd.argoproj.io/sync-wave: '20'
     replicas: {{ .Values.mastodon.replicas.streaming }}
+    horizontalPodAutoscaler:
+      {{- toYaml .Values.mastodon.autoscaling.streaming | nindent 6 }}
     strategy: 'RollingUpdate'
     rollingUpdate:
       unavailable: 1
@@ -721,6 +725,8 @@ controllers:
   tranquil:
     type: 'deployment'
     replicas: {{ .Values.tranquil.replicas }}
+    horizontalPodAutoscaler:
+      {{- toYaml .Values.tranquil.autoscaling | nindent 6 }}
     strategy: {{ .Values.tranquil.strategy | quote }}
     rollingUpdate:
       unavailable: {{ .Values.tranquil.rollingUpdate.unavailable }}
@@ -882,6 +888,8 @@ controllers:
           repository: {{ .Values.tranquil.cache.tlsProxy.image.repository | quote }}
           tag: {{ .Values.tranquil.cache.tlsProxy.image.tag | quote }}
           pullPolicy: {{ .Values.tranquil.cache.tlsProxy.image.pullPolicy | quote }}
+        resources:
+          {{- toYaml .Values.tranquil.cache.tlsProxy.resources | nindent 10 }}
         command:
           - 'socat'
           - {{ printf "TCP-LISTEN:%s,fork,reuseaddr,bind=127.0.0.1" (toString .Values.tranquil.cache.tlsProxy.port) | quote }}

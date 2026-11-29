@@ -81,6 +81,77 @@ mastodon:
     webWorkers: 2
     maxThreads: 2
     sidekiqThreads: 2
+  autoscaling:
+    web:
+      minReplicas: 3
+      maxReplicas: 5
+      metrics:
+        - type: 'ContainerResource'
+          containerResource:
+            name: 'cpu'
+            container: 'web'
+            target:
+              type: 'Utilization'
+              averageUtilization: 70
+        - type: 'ContainerResource'
+          containerResource:
+            name: 'memory'
+            container: 'web'
+            target:
+              type: 'Utilization'
+              averageUtilization: 75
+      behavior:
+        scaleUp:
+          stabilizationWindowSeconds: 0
+          selectPolicy: 'Max'
+          policies:
+            - type: 'Pods'
+              value: 2
+              periodSeconds: 60
+            - type: 'Percent'
+              value: 100
+              periodSeconds: 60
+        scaleDown:
+          stabilizationWindowSeconds: 600
+          policies:
+            - type: 'Pods'
+              value: 1
+              periodSeconds: 300
+    streaming:
+      minReplicas: 3
+      maxReplicas: 5
+      metrics:
+        - type: 'ContainerResource'
+          containerResource:
+            name: 'cpu'
+            container: 'streaming'
+            target:
+              type: 'Utilization'
+              averageUtilization: 70
+        - type: 'ContainerResource'
+          containerResource:
+            name: 'memory'
+            container: 'streaming'
+            target:
+              type: 'Utilization'
+              averageUtilization: 75
+      behavior:
+        scaleUp:
+          stabilizationWindowSeconds: 0
+          selectPolicy: 'Max'
+          policies:
+            - type: 'Pods'
+              value: 2
+              periodSeconds: 60
+            - type: 'Percent'
+              value: 100
+              periodSeconds: 60
+        scaleDown:
+          stabilizationWindowSeconds: 600
+          policies:
+            - type: 'Pods'
+              value: 1
+              periodSeconds: 300
   scheduling:
     topologyKey: 'kubernetes.io/hostname'
     whenUnsatisfiable: 'DoNotSchedule'
@@ -93,23 +164,24 @@ mastodon:
   resources:
     web:
       requests:
-        cpu: '512m'
-        memory: '2Gi'
+        cpu: '250m'
+        memory: '1Gi'
       limits:
-        memory: '4Gi'
+        memory: '2Gi'
         cpu: '1000m'
     streaming:
       requests:
         cpu: '100m'
-        memory: '256Mi'
+        memory: '128Mi'
       limits:
         memory: '512Mi'
+        cpu: '1000m'
     sidekiq:
       requests:
-        cpu: '64m'
-        memory: '4Gi'
+        cpu: '100m'
+        memory: '1Gi'
       limits:
-        memory: '8Gi'
+        memory: '4Gi'
     migrate:
       requests:
         cpu: '500m'
@@ -213,6 +285,41 @@ bluesky:
 tranquil:
   enabled: true
   hostname: 'tranquil-pds.mylogin.space'
+  autoscaling:
+    minReplicas: 2
+    maxReplicas: 4
+    metrics:
+      - type: 'ContainerResource'
+        containerResource:
+          name: 'cpu'
+          container: 'tranquil'
+          target:
+            type: 'Utilization'
+            averageUtilization: 70
+      - type: 'ContainerResource'
+        containerResource:
+          name: 'memory'
+          container: 'tranquil'
+          target:
+            type: 'Utilization'
+            averageUtilization: 75
+    behavior:
+      scaleUp:
+        stabilizationWindowSeconds: 0
+        selectPolicy: 'Max'
+        policies:
+          - type: 'Pods'
+            value: 2
+            periodSeconds: 60
+          - type: 'Percent'
+            value: 100
+            periodSeconds: 60
+      scaleDown:
+        stabilizationWindowSeconds: 600
+        policies:
+          - type: 'Pods'
+            value: 1
+            periodSeconds: 300
   secretManagement:
     secretStoreRef:
       kind: 'ClusterSecretStore'
@@ -245,6 +352,13 @@ tranquil:
     passwordSecretKey: 'REDIS_PASSWORD'
     tlsProxy:
       enabled: true
+      resources:
+        requests:
+          cpu: '10m'
+          memory: '32Mi'
+        limits:
+          cpu: '100m'
+          memory: '64Mi'
       image:
         repository: 'docker.io/alpine/socat'
         tag: '1.8.0.3'
@@ -291,6 +405,7 @@ tranquil:
   resources:
     requests:
       cpu: '100m'
-      memory: '256Mi'
+      memory: '128Mi'
     limits:
-      memory: '1Gi'
+      cpu: '500m'
+      memory: '512Mi'
