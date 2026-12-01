@@ -85,11 +85,11 @@ AirTrail native OIDC is provisioned through Authentik using the
 container, and the strict callback is `https://airtrail.mylogin.space/login`. The Authentik
 application is limited to the `Home Users` group. The existing Envoy forward-auth policy remains
 in place as the outer route protection.
-The AirTrail pod runs explicitly as UID/GID `1000` with filesystem group `1000`,
-as required by AirTrail v3.13 on Kubernetes platforms that do not permit the
-container to start as root. This lets its non-root process write the uploads
-claim; probes use `/`, which is the serving endpoint exposed by the pinned
-image.
+The AirTrail container starts as root with only the `CHOWN`, `SETGID`, and
+`SETUID` capabilities so its v3.13 entrypoint can repair the retained uploads
+claim and then drop to UID/GID `1000`. The pod uses filesystem group `1000` so
+the resulting non-root process can write uploads; probes use `/`, which is the
+serving endpoint exposed by the pinned image.
 
 AdventureLog resource names remain under the existing `adventurelog` prefix.
 Other application resources use the `core-personal-travel-` prefix. The TREK
