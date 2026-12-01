@@ -45,6 +45,7 @@ mastodon:
     database: 'mastodon_production'
     host: ''
     port: 5432
+    maxAgeSeconds: 250
     # Mastodon creates this many connections per web, streaming and Sidekiq
     # process. The site-local psql endpoint provides transaction pooling.
     poolSize: 10

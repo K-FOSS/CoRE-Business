@@ -68,8 +68,17 @@ serviceAccount:
     annotations:
       argocd.argoproj.io/sync-wave: '-10'
 
-{{- if .Values.mastodon.oidc.enabled }}
 configMaps:
+  mastodon-database-pool:
+    forceRename: 'mastodon-database-pool'
+    includeInChecksum: true
+    includeChecksumInControllers: ['web', 'sidekiq', 'migrate']
+    data:
+      'zz_database_pool.rb': |
+        ActiveRecord::Base.configurations.configs_for(env_name: Rails.env).each do |database_config|
+          database_config.configuration_hash[:max_age] = {{ .Values.mastodon.psql.maxAgeSeconds }}
+        end
+{{- if .Values.mastodon.oidc.enabled }}
   mastodon-omniauth-host:
     forceRename: 'mastodon-omniauth-host'
     includeInChecksum: true
@@ -978,6 +987,25 @@ podMonitor:
       - port: 'metrics'
         path: '/metrics'
 persistence:
+  mastodon-database-pool:
+    type: 'configMap'
+    identifier: 'mastodon-database-pool'
+    advancedMounts:
+      web:
+        web:
+          - path: '/opt/mastodon/config/initializers/zz_database_pool.rb'
+            subPath: 'zz_database_pool.rb'
+            readOnly: true
+      sidekiq:
+        sidekiq:
+          - path: '/opt/mastodon/config/initializers/zz_database_pool.rb'
+            subPath: 'zz_database_pool.rb'
+            readOnly: true
+      migrate:
+        migrate:
+          - path: '/opt/mastodon/config/initializers/zz_database_pool.rb'
+            subPath: 'zz_database_pool.rb'
+            readOnly: true
   {{- if .Values.mastodon.oidc.enabled }}
   omniauth-host:
     type: 'configMap'
