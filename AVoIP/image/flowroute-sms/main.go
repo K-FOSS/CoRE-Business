@@ -228,13 +228,14 @@ func run(logger *slog.Logger) error {
 	poolConfig.MinConns = 0
 	poolConfig.MaxConnLifetime = 30 * time.Minute
 	poolConfig.MaxConnIdleTime = 5 * time.Minute
+	poolConfig.ConnConfig.ConnectTimeout = 60 * time.Second
 	pool, err := pgxpool.NewWithConfig(ctx, poolConfig)
 	if err != nil {
 		return fmt.Errorf("create PostgreSQL pool: %w", err)
 	}
 	defer pool.Close()
 
-	pingCtx, cancel := context.WithTimeout(ctx, 10*time.Second)
+	pingCtx, cancel := context.WithTimeout(ctx, 60*time.Second)
 	defer cancel()
 	if err := pool.Ping(pingCtx); err != nil {
 		return fmt.Errorf("connect to PostgreSQL: %w", err)
