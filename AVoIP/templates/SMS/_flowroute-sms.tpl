@@ -131,6 +131,10 @@ controllers:
               secretKeyRef:
                 name: '{{ default (printf "%s-core-voice-sms" $fullName) $settings.databaseSecret.name }}'
                 key: '{{ $settings.databaseSecret.key }}'
+          {{- if or (eq $mode "api") (eq $mode "webhook") }}
+          - name: 'DATABASE_CONNECT_TIMEOUT_SECONDS'
+            value: '{{ $settings.databaseConnectTimeoutSeconds }}'
+          {{- end }}
           {{- end }}
           {{- if and (or (eq $mode "webhook") (eq $mode "media")) $settings.legacyFlowroute.enabled }}
           {{- if eq $mode "webhook" }}

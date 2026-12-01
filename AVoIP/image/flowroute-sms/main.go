@@ -15,6 +15,7 @@ import (
 	"net/url"
 	"os"
 	"os/signal"
+	"strconv"
 	"strings"
 	"sync"
 	"syscall"
@@ -214,6 +215,10 @@ func run(logger *slog.Logger) error {
 	if databaseURL == "" || (mode == "webhook" && os.Getenv("FLOWROUTE_ENABLED") != "false" && callbackToken == "") {
 		return errors.New("DATABASE_URL and webhook callback token are required for the selected mode")
 	}
+	connectTimeout, err := databaseConnectTimeout()
+	if err != nil {
+		return err
+	}
 	if mode == "webhook" && os.Getenv("FLOWROUTE_ENABLED") != "false" && len(callbackToken) < 32 {
 		return errors.New("FLOWROUTE_CALLBACK_TOKEN must contain at least 32 bytes")
 	}
@@ -228,14 +233,14 @@ func run(logger *slog.Logger) error {
 	poolConfig.MinConns = 0
 	poolConfig.MaxConnLifetime = 30 * time.Minute
 	poolConfig.MaxConnIdleTime = 5 * time.Minute
-	poolConfig.ConnConfig.ConnectTimeout = 60 * time.Second
+	poolConfig.ConnConfig.ConnectTimeout = connectTimeout
 	pool, err := pgxpool.NewWithConfig(ctx, poolConfig)
 	if err != nil {
 		return fmt.Errorf("create PostgreSQL pool: %w", err)
 	}
 	defer pool.Close()
 
-	pingCtx, cancel := context.WithTimeout(ctx, 60*time.Second)
+	pingCtx, cancel := context.WithTimeout(ctx, connectTimeout)
 	defer cancel()
 	if err := pool.Ping(pingCtx); err != nil {
 		return fmt.Errorf("connect to PostgreSQL: %w", err)
@@ -350,6 +355,19 @@ func run(logger *slog.Logger) error {
 		return fmt.Errorf("serve HTTP: %w", err)
 	}
 	return nil
+}
+
+func databaseConnectTimeout() (time.Duration, error) {
+	const defaultTimeout = 60 * time.Second
+	configured := strings.TrimSpace(os.Getenv("DATABASE_CONNECT_TIMEOUT_SECONDS"))
+	if configured == "" {
+		return defaultTimeout, nil
+	}
+	seconds, err := strconv.ParseInt(configured, 10, 64)
+	if err != nil || seconds < 1 || seconds > int64((1<<63-1)/int64(time.Second)) {
+		return 0, errors.New("DATABASE_CONNECT_TIMEOUT_SECONDS must be a positive number of seconds")
+	}
+	return time.Duration(seconds) * time.Second, nil
 }
 
 type statusResponseWriter struct {

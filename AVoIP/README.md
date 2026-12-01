@@ -644,6 +644,8 @@ web route serves the responsive conversation UI, the API
 checks Authentik number entitlements for reads and sends, and YVR's public
 `/flowroute/` route remains callback-token protected. The YVR API receives Flowroute
 send keys from an ExternalSecret backed by the existing SMS Vault record.
+The database startup connection and ping timeout is configurable through
+`flowrouteSMS.databaseConnectTimeoutSeconds` and defaults to 60 seconds.
 Twilio provider accounts can also send MMS from the inbox using uploaded image
 files. Files are stored in the site-local S3 bucket and exposed to Twilio only
 through short-lived signed media-proxy URLs. Signed inbound Twilio MMS

@@ -255,6 +255,8 @@ flowrouteSMS:
   # PGPool can front the global PostgreSQL database without creating a new
   # database identity. Use a DNS name covered by PGPool's serving certificate.
   databaseHost: ''
+  # Maximum time to establish and ping a PostgreSQL connection during startup.
+  databaseConnectTimeoutSeconds: 60
   legacyFlowroute:
     enabled: true
   # Metadata only; credentials are references to existing Secrets.

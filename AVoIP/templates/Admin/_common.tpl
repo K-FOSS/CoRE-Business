@@ -195,6 +195,8 @@ controllers:
               secretKeyRef:
                 name: '{{ $dbName }}'
                 key: 'psqlURI'
+          - name: 'DATABASE_CONNECT_TIMEOUT_SECONDS'
+            value: '{{ $.Values.flowrouteSMS.databaseConnectTimeoutSeconds }}'
           - name: 'AVOIP_ROUTING_TOKEN'
             valueFrom:
               secretKeyRef:
