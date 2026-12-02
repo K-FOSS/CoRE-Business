@@ -119,7 +119,7 @@ func (s *server) uploadMedia(w http.ResponseWriter, r *http.Request) {
 	if name == "." || name == "/" || name == "" {
 		name = id
 	}
-	_, err = s.pool.Exec(r.Context(), `INSERT INTO public.sms_outbound_media(id,owner,object_key,file_name,mime_type,size_bytes) VALUES($1,$2,$3,$4,$5,$6)`, id, r.Header.Get("X-Authentik-Username"), key, name, mimeType, len(content))
+	err = s.storeOutboundMedia(r.Context(), outboundMediaUploadRow{ID: id, Owner: r.Header.Get("X-Authentik-Username"), ObjectKey: key, FileName: name, MIMEType: mimeType, SizeBytes: int64(len(content))})
 	if err != nil {
 		_, _ = s.mediaStore.client.DeleteObject(r.Context(), &s3.DeleteObjectInput{Bucket: aws.String(s.mediaStore.bucket), Key: aws.String(key)})
 		http.Error(w, "attachment could not be recorded", http.StatusServiceUnavailable)
@@ -152,12 +152,12 @@ func (s *server) mediaURL(ctx context.Context, id, owner string) (string, error)
 	if s.mediaStore == nil || s.mediaStore.proxyBase == "" {
 		return "", fmt.Errorf("media proxy is not configured")
 	}
-	var key, mimeType string
-	if err := s.pool.QueryRow(ctx, `SELECT object_key,mime_type FROM public.sms_outbound_media WHERE id=$1 AND owner=$2`, id, owner).Scan(&key, &mimeType); err != nil {
+	media, err := s.outboundMediaForOwner(ctx, id, owner)
+	if err != nil {
 		return "", err
 	}
 	expires := time.Now().Add(15 * time.Minute).Unix()
-	payload := strconv.FormatInt(expires, 10) + "\n" + key + "\n" + mimeType
+	payload := strconv.FormatInt(expires, 10) + "\n" + media.ObjectKey + "\n" + media.MIMEType
 	encoded := base64.RawURLEncoding.EncodeToString([]byte(payload))
 	mac := hmac.New(sha256.New, s.mediaStore.secret)
 	mac.Write([]byte(encoded))

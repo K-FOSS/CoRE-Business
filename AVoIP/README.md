@@ -652,9 +652,10 @@ The database startup connection and ping timeout is configurable through
 The current worktree adds a site-local standby read pool for inbox messages,
 with writes continuing through the site's PGPool connection. It also adds
 GraphQL/GORM message reads and incremental browser caching; the Admin browser
-sends one catalog record per GraphQL mutation. The pinned SMS image digests
-predate this source change, and other AVoIP endpoints still use their existing
-HTTP and direct PostgreSQL paths. See the [SMS operations guide](docs/FLOWROUTE-SMS.md#validation-and-rollout)
+sends one catalog record per GraphQL mutation. Repository functions now handle
+the owned service's routine database access. The pinned SMS image digests
+predate this source change, and other browser screens still use their existing
+HTTP paths. See the [SMS operations guide](docs/FLOWROUTE-SMS.md#validation-and-rollout)
 for the build and rollout boundary.
 Twilio provider accounts can also send MMS from the inbox using uploaded image
 files. Files are stored in the site-local S3 bucket and exposed to Twilio only

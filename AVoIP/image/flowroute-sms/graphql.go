@@ -67,10 +67,11 @@ type smsRecord struct {
 func (smsRecord) TableName() string { return "public.flowroute_inbound_messages" }
 
 type inboundMediaRecord struct {
-	ID        string `gorm:"column:media_id;primaryKey"`
-	MessageID string `gorm:"column:message_id"`
-	FileName  string `gorm:"column:file_name"`
-	MIMEType  string `gorm:"column:mime_type"`
+	ID        string  `gorm:"column:media_id;primaryKey"`
+	MessageID string  `gorm:"column:message_id"`
+	FileName  string  `gorm:"column:file_name"`
+	MIMEType  string  `gorm:"column:mime_type"`
+	ObjectKey *string `gorm:"column:object_key"`
 }
 
 func (inboundMediaRecord) TableName() string { return "public.flowroute_inbound_media" }
@@ -86,8 +87,9 @@ func (outboundMediaRecord) TableName() string { return "public.sms_outbound_medi
 
 type providerRecord struct {
 	ID            string `gorm:"column:id;primaryKey"`
-	Configuration []byte `gorm:"column:configuration"`
+	Configuration []byte `gorm:"column:configuration;type:jsonb"`
 	Version       int64  `gorm:"column:version"`
+	UpdatedBy     string `gorm:"column:updated_by"`
 }
 
 func (providerRecord) TableName() string { return "public.sms_providers" }
@@ -214,7 +216,9 @@ func (s *server) initializeORM() (func(), error) {
 	return func() { writeDB.Close(); readDB.Close() }, nil
 }
 
-func (root *smsGraphQLResolver) Messages(ctx context.Context, args struct{ Before, BeforeID, After, AfterID *string }) ([]messageResolver, error) {
+type messageQueryArgs struct{ Before, BeforeID, After, AfterID *string }
+
+func (root *smsGraphQLResolver) Messages(ctx context.Context, args messageQueryArgs) ([]messageResolver, error) {
 	r, ok := ctx.Value(graphqlRequestKey{}).(*http.Request)
 	if !ok {
 		return nil, errors.New("request unavailable")
@@ -226,7 +230,11 @@ func (root *smsGraphQLResolver) Messages(ctx context.Context, args struct{ Befor
 	if len(numbers) == 0 {
 		return []messageResolver{}, nil
 	}
-	query := root.app.readORM.WithContext(ctx).Model(&smsRecord{}).
+	return root.app.loadMessages(ctx, numbers, args)
+}
+
+func (s *server) loadMessages(ctx context.Context, numbers []string, args messageQueryArgs) ([]messageResolver, error) {
+	query := s.readORM.WithContext(ctx).Model(&smsRecord{}).
 		Where("(direction = ? AND recipient IN ?) OR (direction = ? AND sender IN ?)", "inbound", numbers, "outbound", numbers)
 	if args.Before != nil || args.BeforeID != nil {
 		if args.Before == nil || args.BeforeID == nil {
@@ -268,14 +276,14 @@ func (root *smsGraphQLResolver) Messages(ctx context.Context, args struct{ Befor
 		return result, nil
 	}
 	var inbound []inboundMediaRecord
-	if err := root.app.readORM.WithContext(ctx).Where("message_id IN ?", ids).Find(&inbound).Error; err != nil {
+	if err := s.readORM.WithContext(ctx).Where("message_id IN ?", ids).Find(&inbound).Error; err != nil {
 		return nil, errors.New("media unavailable")
 	}
 	for _, media := range inbound {
 		result[indexes[media.MessageID]].media = append(result[indexes[media.MessageID]].media, messageMediaResolver{media.ID, media.FileName, media.MIMEType})
 	}
 	var outbound []outboundMediaRecord
-	if err := root.app.readORM.WithContext(ctx).Where("message_id IN ?", ids).Find(&outbound).Error; err != nil {
+	if err := s.readORM.WithContext(ctx).Where("message_id IN ?", ids).Find(&outbound).Error; err != nil {
 		return nil, errors.New("media unavailable")
 	}
 	for _, media := range outbound {

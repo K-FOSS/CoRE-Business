@@ -835,6 +835,11 @@ func TestAdminDatabase(t *testing.T) {
 	t.Setenv("SMS_PROVIDERS_JSON", "")
 	t.Setenv("AVOIP_SIP_JSON", "")
 	s := &server{pool: pool, logger: slog.New(slog.NewTextHandler(io.Discard, nil))}
+	closeORM, err := s.initializeORM()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer closeORM()
 	request := func(method, path string, payload any) *http.Request {
 		var body io.Reader
 		if payload != nil {

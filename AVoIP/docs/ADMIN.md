@@ -76,6 +76,12 @@ PostgreSQL grants must be ready before admin pods can become ready.
 | `GET /routing/snapshot` | Token-authenticated internal compiled route view; machine listener only |
 | `POST /routing/freeswitch` | Authenticated internal XML dialplan for managed contexts; machine listener only |
 
+The Admin service uses GORM-backed repository functions for its catalog,
+provider, audit, media, and routine bridged-call database work. The scheduled
+call claim keeps PostgreSQL's atomic `SKIP LOCKED` update so two Admin replicas
+cannot dispatch the same call. Live PBX CDR and registrar reads still use
+read-only SQL against their external schemas.
+
 SMS provider APIs and webhook configuration are described in
 [SMS messaging](FLOWROUTE-SMS.md). SIP and SMS provider accounts are distinct;
 a shared product name does not make SIP credentials valid for the SMS API.

@@ -13,8 +13,6 @@ import (
 	"regexp"
 	"sort"
 	"strings"
-
-	"github.com/jackc/pgx/v5"
 )
 
 const adminSchema = `
@@ -185,27 +183,9 @@ func (s *server) providers(ctx context.Context) ([]smsProvider, error) {
 	for _, p := range config {
 		result[p.ID] = p
 	}
-	stored := []providerRecord{}
-	if s.readORM != nil {
-		if err := s.readORM.WithContext(ctx).Order("id").Find(&stored).Error; err != nil {
-			return nil, err
-		}
-	} else {
-		rows, err := s.reader().Query(ctx, `SELECT id,configuration,version FROM public.sms_providers ORDER BY id`)
-		if err != nil {
-			return nil, err
-		}
-		defer rows.Close()
-		for rows.Next() {
-			var record providerRecord
-			if err := rows.Scan(&record.ID, &record.Configuration, &record.Version); err != nil {
-				return nil, err
-			}
-			stored = append(stored, record)
-		}
-		if err := rows.Err(); err != nil {
-			return nil, err
-		}
+	stored, err := s.storedProviders(ctx)
+	if err != nil {
+		return nil, err
 	}
 	for _, record := range stored {
 		var p smsProvider
@@ -281,26 +261,10 @@ func (s *server) saveProvider(w http.ResponseWriter, r *http.Request) {
 	p.CanSend = false
 	p.CanReceive = false
 	data, _ := json.Marshal(p)
-	tx, err := s.pool.Begin(r.Context())
-	if err != nil {
-		http.Error(w, "database unavailable", 503)
-		return
-	}
-	defer tx.Rollback(r.Context())
-	if version == 0 {
-		err = tx.QueryRow(r.Context(), `INSERT INTO public.sms_providers(id,configuration,updated_by) VALUES($1,$2,$3) ON CONFLICT DO NOTHING RETURNING version`, p.ID, data, r.Header.Get("X-Authentik-Username")).Scan(&p.Version)
-	} else {
-		err = tx.QueryRow(r.Context(), `UPDATE public.sms_providers SET configuration=$2,version=version+1,updated_at=now(),updated_by=$3 WHERE id=$1 AND version=$4 RETURNING version`, p.ID, data, r.Header.Get("X-Authentik-Username"), version).Scan(&p.Version)
-	}
-	if errors.Is(err, pgx.ErrNoRows) {
+	p.Version, err = s.storeProvider(r.Context(), providerRecord{ID: p.ID, Configuration: data}, version, r.Header.Get("X-Authentik-Username"))
+	if errors.Is(err, errVersionConflict) {
 		http.Error(w, "provider changed; reload before saving", 409)
 		return
-	}
-	if err == nil {
-		_, err = tx.Exec(r.Context(), `INSERT INTO public.avoip_admin_audit(actor,action,object_id) VALUES($1,'provider_saved',$2)`, r.Header.Get("X-Authentik-Username"), p.ID)
-	}
-	if err == nil {
-		err = tx.Commit(r.Context())
 	}
 	if err != nil {
 		http.Error(w, "save failed", 503)
@@ -329,20 +293,7 @@ func (s *server) deleteProvider(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	tx, err := s.pool.Begin(r.Context())
-	if err != nil {
-		http.Error(w, "database unavailable", 503)
-		return
-	}
-	defer tx.Rollback(r.Context())
-	_, err = tx.Exec(r.Context(), `DELETE FROM public.sms_providers WHERE id=$1`, id)
-	if err == nil {
-		_, err = tx.Exec(r.Context(), `INSERT INTO public.avoip_admin_audit(actor,action,object_id) VALUES($1,'provider_deleted',$2)`, r.Header.Get("X-Authentik-Username"), id)
-	}
-	if err == nil {
-		err = tx.Commit(r.Context())
-	}
-	if err != nil {
+	if err := s.removeProvider(r.Context(), id, r.Header.Get("X-Authentik-Username")); err != nil {
 		http.Error(w, "delete failed", 503)
 		return
 	}

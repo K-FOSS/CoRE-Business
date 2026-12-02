@@ -16,7 +16,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/jackc/pgx/v5"
+	"gorm.io/gorm"
 )
 
 type verifiedCallerID struct {
@@ -847,22 +847,20 @@ func (s *server) catalog(r *http.Request) (sipCatalog, error) {
 	if config.Source == "config" {
 		return config, nil
 	}
-	var raw []byte
-	var version int64
-	err = s.pool.QueryRow(r.Context(), `SELECT configuration,version FROM public.avoip_catalog WHERE id=true`).Scan(&raw, &version)
-	if errors.Is(err, pgx.ErrNoRows) {
+	row, err := s.storedCatalog(r.Context())
+	if errors.Is(err, gorm.ErrRecordNotFound) {
 		return config, nil
 	}
 	if err != nil {
 		return config, err
 	}
-	if json.Unmarshal(raw, &config) != nil {
+	if json.Unmarshal(row.Configuration, &config) != nil {
 		return config, errors.New("invalid stored catalog")
 	}
 	if config.LimitProfiles == nil {
 		config.LimitProfiles = []callLimitProfile{}
 	}
-	config.Version = version
+	config.Version = row.Version
 	config.Source = "admin"
 	return config, nil
 }
@@ -999,26 +997,10 @@ func (s *server) saveCatalog(w http.ResponseWriter, r *http.Request) {
 	c.Version = 0
 	c.Source = ""
 	raw, _ := json.Marshal(c)
-	tx, err := s.pool.Begin(r.Context())
-	if err != nil {
-		http.Error(w, "database unavailable", 503)
-		return
-	}
-	defer tx.Rollback(r.Context())
-	if version == 0 {
-		err = tx.QueryRow(r.Context(), `INSERT INTO public.avoip_catalog(id,configuration,updated_by) VALUES(true,$1,$2) ON CONFLICT DO NOTHING RETURNING version`, raw, r.Header.Get("X-Authentik-Username")).Scan(&c.Version)
-	} else {
-		err = tx.QueryRow(r.Context(), `UPDATE public.avoip_catalog SET configuration=$1,version=version+1,updated_at=now(),updated_by=$2 WHERE id=true AND version=$3 RETURNING version`, raw, r.Header.Get("X-Authentik-Username"), version).Scan(&c.Version)
-	}
-	if errors.Is(err, pgx.ErrNoRows) {
+	c.Version, err = s.storeCatalog(r.Context(), raw, version, r.Header.Get("X-Authentik-Username"))
+	if errors.Is(err, errVersionConflict) {
 		http.Error(w, "catalog changed; reload before saving", 409)
 		return
-	}
-	if err == nil {
-		_, err = tx.Exec(r.Context(), `INSERT INTO public.avoip_admin_audit(actor,action,object_id) VALUES($1,'sip_catalog_saved','site')`, r.Header.Get("X-Authentik-Username"))
-	}
-	if err == nil {
-		err = tx.Commit(r.Context())
 	}
 	if err != nil {
 		http.Error(w, "save failed", 503)
@@ -1354,25 +1336,14 @@ func (s *server) audit(w http.ResponseWriter, r *http.Request) {
 	if !s.requireAdmin(w, r, false) {
 		return
 	}
-	rows, err := s.pool.Query(r.Context(), `SELECT actor,action,object_id,changed_at FROM public.avoip_admin_audit ORDER BY id DESC LIMIT 100`)
+	rows, err := s.recentAudit(r.Context())
 	if err != nil {
 		http.Error(w, "audit unavailable", 503)
 		return
 	}
-	defer rows.Close()
 	result := []map[string]any{}
-	for rows.Next() {
-		var actor, action, object string
-		var at time.Time
-		if rows.Scan(&actor, &action, &object, &at) != nil {
-			http.Error(w, "audit unavailable", 503)
-			return
-		}
-		result = append(result, map[string]any{"actor": actor, "action": action, "object_id": object, "at": at})
-	}
-	if rows.Err() != nil {
-		http.Error(w, "audit unavailable", 503)
-		return
+	for _, row := range rows {
+		result = append(result, map[string]any{"actor": row.Actor, "action": row.Action, "object_id": row.ObjectID, "at": row.ChangedAt})
 	}
 	writeJSON(w, result)
 }
@@ -1568,36 +1539,36 @@ func (s *server) freeSwitchRoute(w http.ResponseWriter, r *http.Request) {
 				if d.Number == did && d.Site == site {
 					detectFax = d.detectFax()
 					switch d.Kind {
-				case "ivr":
-					transfer = "ivr-entry XML ivr"
-					transferIVRID = d.Destination
-				case "extension":
-					inboundExtensionRoute = true
-					if registrarGateway := strings.TrimSpace(os.Getenv("AVOIP_SIPCORE_REGISTRAR_GATEWAY")); registrarGateway == "sipcore-registrar" {
-						bridge = "sofia/gateway/sipcore-registrar/" + d.Destination
-					} else {
-						bridge = "sofia/gateway/asterisk/" + d.Destination
-					}
-				case "sip":
-					bridge = "sofia/flowroute/" + d.Destination
-				case "did":
-					callerID = d.CallerID
-					for _, p := range c.Providers {
-						if p.ID == d.OutboundProvider {
-							gateway = p.Gateways[site]
-							codecOrder = effectiveProviderCodecOrder(p)
+					case "ivr":
+						transfer = "ivr-entry XML ivr"
+						transferIVRID = d.Destination
+					case "extension":
+						inboundExtensionRoute = true
+						if registrarGateway := strings.TrimSpace(os.Getenv("AVOIP_SIPCORE_REGISTRAR_GATEWAY")); registrarGateway == "sipcore-registrar" {
+							bridge = "sofia/gateway/sipcore-registrar/" + d.Destination
+						} else {
+							bridge = "sofia/gateway/asterisk/" + d.Destination
 						}
-					}
-					if len(d.CodecOrder) > 0 {
-						codecOrder = d.CodecOrder
-					}
-					bridge = managedGatewayBridge(gateway, d.Destination)
-				case "audio_endpoint":
-					for _, endpoint := range c.AudioEndpoints {
-						if endpoint.ID == d.Destination && endpoint.Site == site && endpoint.active() {
-							resolveAudioEndpoint(endpoint)
+					case "sip":
+						bridge = "sofia/flowroute/" + d.Destination
+					case "did":
+						callerID = d.CallerID
+						for _, p := range c.Providers {
+							if p.ID == d.OutboundProvider {
+								gateway = p.Gateways[site]
+								codecOrder = effectiveProviderCodecOrder(p)
+							}
 						}
-					}
+						if len(d.CodecOrder) > 0 {
+							codecOrder = d.CodecOrder
+						}
+						bridge = managedGatewayBridge(gateway, d.Destination)
+					case "audio_endpoint":
+						for _, endpoint := range c.AudioEndpoints {
+							if endpoint.ID == d.Destination && endpoint.Site == site && endpoint.active() {
+								resolveAudioEndpoint(endpoint)
+							}
+						}
 					}
 				}
 			}

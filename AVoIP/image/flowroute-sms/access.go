@@ -74,30 +74,12 @@ func (s *server) visibleNumbers(r *http.Request) ([]string, error) {
 		return s.allowedNumbers(r), nil
 	}
 	values := s.allowedNumbers(r)
-	if s.readORM != nil {
-		var stored []struct{ Number string }
-		if err := s.readORM.WithContext(r.Context()).Model(&smsRecord{}).Select("DISTINCT CASE WHEN direction = 'outbound' THEN sender ELSE recipient END AS number").Scan(&stored).Error; err != nil {
-			return nil, err
-		}
-		for _, row := range stored {
-			values = append(values, row.Number)
-		}
-	} else {
-		rows, err := s.reader().Query(r.Context(), `SELECT DISTINCT CASE WHEN direction='outbound' THEN sender ELSE recipient END FROM public.flowroute_inbound_messages`)
-		if err != nil {
-			return nil, err
-		}
-		defer rows.Close()
-		for rows.Next() {
-			var n string
-			if err = rows.Scan(&n); err != nil {
-				return nil, err
-			}
-			values = append(values, n)
-		}
-		if err = rows.Err(); err != nil {
-			return nil, err
-		}
+	var stored []struct{ Number string }
+	if err := s.readORM.WithContext(r.Context()).Model(&smsRecord{}).Select("DISTINCT CASE WHEN direction = 'outbound' THEN sender ELSE recipient END AS number").Scan(&stored).Error; err != nil {
+		return nil, err
+	}
+	for _, row := range stored {
+		values = append(values, row.Number)
 	}
 	providers, err := s.providers(r.Context())
 	if err != nil {
@@ -117,26 +99,7 @@ func (s *server) deleteMessage(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "invalid message", 400)
 		return
 	}
-	tx, err := s.pool.Begin(r.Context())
-	if err != nil {
-		http.Error(w, "database unavailable", 503)
-		return
-	}
-	defer tx.Rollback(r.Context())
-	_, err = tx.Exec(r.Context(), `SELECT pg_advisory_xact_lock(hashtextextended($1,0))`, id)
-	if err == nil {
-		_, err = tx.Exec(r.Context(), `INSERT INTO public.sms_deleted_messages(message_id,deleted_by) SELECT message_id,$2 FROM public.flowroute_inbound_messages WHERE message_id=$1 ON CONFLICT DO NOTHING`, id, r.Header.Get("X-Authentik-Username"))
-	}
-	if err == nil {
-		_, err = tx.Exec(r.Context(), `DELETE FROM public.flowroute_inbound_messages WHERE message_id=$1`, id)
-	}
-	if err == nil {
-		_, err = tx.Exec(r.Context(), `INSERT INTO public.avoip_admin_audit(actor,action,object_id) VALUES($1,'message_deleted',$2)`, r.Header.Get("X-Authentik-Username"), id)
-	}
-	if err == nil {
-		err = tx.Commit(r.Context())
-	}
-	if err != nil {
+	if err := s.deleteStoredMessage(r.Context(), id, r.Header.Get("X-Authentik-Username")); err != nil {
 		http.Error(w, "delete failed", 503)
 		return
 	}

@@ -20,8 +20,6 @@ import (
 	"strconv"
 	"strings"
 	"time"
-
-	"github.com/jackc/pgx/v5"
 )
 
 type providerWebhookStatusWriter struct {
@@ -449,35 +447,13 @@ func (s *server) receiveProvider(w http.ResponseWriter, r *http.Request) {
 		mediaKeys[index] = key
 	}
 	id = p.ID + ":" + id
-	stage = "database_begin"
-	tx, err := s.pool.Begin(r.Context())
-	if err != nil {
-		http.Error(w, "unavailable", 503)
-		return
+	stage = "database_insert"
+	mediaRows := make([]inboundMediaRecord, 0, len(media))
+	for index, attachment := range media {
+		key := mediaKeys[index]
+		mediaRows = append(mediaRows, inboundMediaRecord{ID: id + ":" + attachment.sid, MessageID: id, FileName: attachment.fileName, MIMEType: attachment.contentType, ObjectKey: &key})
 	}
-	defer tx.Rollback(r.Context())
-	_, err = tx.Exec(r.Context(), `SELECT pg_advisory_xact_lock(hashtextextended($1,0))`, id)
-	if err == nil {
-		stage = "database_insert"
-		var inserted bool
-		err = tx.QueryRow(r.Context(), `INSERT INTO public.flowroute_inbound_messages(message_id,sender,recipient,body,direction,is_mms,received_at,provider_id) SELECT $1,$2,$3,$4,'inbound',$5,$6,$7 WHERE NOT EXISTS(SELECT 1 FROM public.sms_deleted_messages WHERE message_id=$1) ON CONFLICT DO NOTHING RETURNING true`, id, from, to, text, isMMS, occurred, p.ID).Scan(&inserted)
-		if errors.Is(err, pgx.ErrNoRows) {
-			err = nil
-		}
-		if err == nil && inserted {
-			for index, attachment := range media {
-				stage = "database_insert_media"
-				mediaID := id + ":" + attachment.sid
-				if _, err = tx.Exec(r.Context(), `INSERT INTO public.flowroute_inbound_media(media_id,message_id,file_name,mime_type,content,object_key) VALUES($1,$2,$3,$4,NULL,$5)`, mediaID, id, attachment.fileName, attachment.contentType, mediaKeys[index]); err != nil {
-					break
-				}
-			}
-		}
-	}
-	if err == nil {
-		stage = "database_commit"
-		err = tx.Commit(r.Context())
-	}
+	_, err = s.persistInboundMessage(r.Context(), smsRecord{ID: id, Sender: from, Recipient: to, Body: &text, Direction: "inbound", IsMMS: isMMS, ReceivedAt: occurred, ProviderID: p.ID}, mediaRows)
 	if err != nil {
 		http.Error(w, "unavailable", 503)
 		return

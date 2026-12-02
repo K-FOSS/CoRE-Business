@@ -492,7 +492,7 @@ func (s *server) hangupCall(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "hangup failed", http.StatusBadGateway)
 		return
 	}
-	_, auditErr := s.pool.Exec(ctx, `INSERT INTO public.avoip_admin_audit(actor,action,object_id) VALUES($1,'call_hangup',$2)`, r.Header.Get("X-Authentik-Username"), request.System+":"+request.ID)
+	auditErr := s.appendAudit(ctx, r.Header.Get("X-Authentik-Username"), "call_hangup", request.System+":"+request.ID)
 	if auditErr != nil {
 		http.Error(w, "hangup sent but audit write failed", http.StatusInternalServerError)
 		return
@@ -543,7 +543,7 @@ func (s *server) freeSwitchDebug(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 	}
-	if _, err := s.pool.Exec(ctx, `INSERT INTO public.avoip_admin_audit(actor,action,object_id) VALUES($1,$2,$3)`, r.Header.Get("X-Authentik-Username"), "freeswitch_debug", "global:"+strconv.FormatBool(*request.Enabled)); err != nil {
+	if err := s.appendAudit(ctx, r.Header.Get("X-Authentik-Username"), "freeswitch_debug", "global:"+strconv.FormatBool(*request.Enabled)); err != nil {
 		http.Error(w, "debug changed but audit write failed", http.StatusInternalServerError)
 		return
 	}

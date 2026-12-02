@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
+	"time"
 
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
@@ -22,10 +23,11 @@ type catalogRow struct {
 func (catalogRow) TableName() string { return "public.avoip_catalog" }
 
 type adminAuditRow struct {
-	ID       int64  `gorm:"column:id;primaryKey;autoIncrement"`
-	Actor    string `gorm:"column:actor"`
-	Action   string `gorm:"column:action"`
-	ObjectID string `gorm:"column:object_id"`
+	ID        int64     `gorm:"column:id;primaryKey;autoIncrement"`
+	Actor     string    `gorm:"column:actor"`
+	Action    string    `gorm:"column:action"`
+	ObjectID  string    `gorm:"column:object_id"`
+	ChangedAt time.Time `gorm:"column:changed_at"`
 }
 
 func (adminAuditRow) TableName() string { return "public.avoip_admin_audit" }

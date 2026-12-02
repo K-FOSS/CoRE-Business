@@ -198,15 +198,18 @@ through `/graphql`. It keeps messages by ID in browser memory and polls a
 five-minute cursor overlap to catch normal standby replay lag without sending
 its message history on each request. Older pages use a cursor. Number access
 is refreshed every minute.
-The API uses [GORM](https://gorm.io/docs/) models for these message and media
-reads, and [graphql-go](https://github.com/graph-gophers/graphql-go) serves the
-typed API. Integration webhooks and binary media uploads retain their dedicated
-HTTP endpoints. The Admin browser now sends one SIP catalog record per GraphQL
-mutation, while retaining its full-catalog read endpoint. The currently pinned
-SMS image digests predate this source change; a new image build and coordinated
-digest update are needed before the GraphQL inbox can be deployed. Other owned
-AVoIP APIs and browser screens
-still use their existing HTTP endpoints and some direct PostgreSQL queries.
+The API uses [GORM](https://gorm.io/docs/) through repository functions for
+message, provider, catalog, audit, media, and routine bridged-call persistence.
+[graphql-go](https://github.com/graph-gophers/graphql-go) serves the typed
+message API. Webhooks and binary media uploads retain their HTTP endpoints.
+The Admin browser sends one SIP catalog record per GraphQL mutation, while
+retaining its full-catalog read endpoint. Direct SQL remains for schema setup,
+the advisory locks shared by webhook replay and deletion, the atomic
+`SKIP LOCKED` call-scheduler claim, and read-only PBX/registrar queries against
+external schemas. The currently pinned SMS image digests predate this source
+change; a new image build and coordinated digest update are needed before the
+GraphQL inbox can be deployed. Other browser screens still use their existing
+HTTP endpoints.
 
 Each SMS pod uses `/healthz` for startup and liveness checks. Database-backed
 services use `/readyz` for readiness, so a pod is not sent traffic until its

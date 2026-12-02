@@ -17,7 +17,7 @@ import (
 	"time"
 	_ "time/tzdata"
 
-	"github.com/jackc/pgx/v5"
+	"gorm.io/gorm"
 )
 
 const (
@@ -51,15 +51,16 @@ type bridgedCallCreate struct {
 }
 
 type bridgedCall struct {
-	ID                    string     `json:"id"`
+	ID                    string     `json:"id" gorm:"primaryKey"`
 	Owner                 string     `json:"owner,omitempty"`
 	InitiatorDisplayName  string     `json:"-"`
-	PromptFile            string     `json:"-"`
+	PromptFile            string     `json:"-" gorm:"-"`
 	CallbackKind          string     `json:"callback_kind"`
 	CallbackDestination   string     `json:"callback_destination"`
 	CallbackLabel         string     `json:"callback_label"`
 	Extension             string     `json:"extension"`
 	CallerID              string     `json:"caller_id"`
+	ProviderID            string     `json:"-"`
 	ScheduledAt           time.Time  `json:"scheduled_at"`
 	Timezone              string     `json:"timezone"`
 	Status                string     `json:"status"`
@@ -68,6 +69,7 @@ type bridgedCall struct {
 	HangupCause           string     `json:"hangup_cause,omitempty"`
 	CallbackUUID          string     `json:"callback_uuid,omitempty"`
 	ExtensionUUID         string     `json:"extension_uuid,omitempty"`
+	TelephonyJobID        string     `json:"-"`
 	CreatedAt             time.Time  `json:"created_at"`
 	StartedAt             *time.Time `json:"started_at,omitempty"`
 	AnsweredAt            *time.Time `json:"answered_at,omitempty"`
@@ -75,6 +77,8 @@ type bridgedCall struct {
 	CompletedAt           *time.Time `json:"completed_at,omitempty"`
 	CancelledAt           *time.Time `json:"cancelled_at,omitempty"`
 }
+
+func (bridgedCall) TableName() string { return "public.avoip_bridged_calls" }
 
 func (s *server) requireUser(w http.ResponseWriter, r *http.Request, mutation bool) bool {
 	if os.Getenv("AVOIP_BRIDGED_CALLS_ENABLED") != "true" {
@@ -124,22 +128,16 @@ func (s *server) bridgedCallMetrics(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "forbidden", http.StatusForbidden)
 		return
 	}
-	rows, err := s.pool.Query(r.Context(), `SELECT status,count(*) FROM public.avoip_bridged_calls GROUP BY status`)
+	counts, err := s.callStatusCounts(r.Context())
 	if err != nil {
 		http.Error(w, "metrics unavailable", 503)
 		return
 	}
-	defer rows.Close()
 	w.Header().Set("Content-Type", "text/plain; version=0.0.4")
-	for rows.Next() {
-		var status string
-		var count int64
-		if rows.Scan(&status, &count) == nil {
-			fmt.Fprintf(w, "avoip_bridged_calls{status=%q} %d\n", status, count)
-		}
+	for _, row := range counts {
+		fmt.Fprintf(w, "avoip_bridged_calls{status=%q} %d\n", row.Status, row.Count)
 	}
-	var active int64
-	if s.pool.QueryRow(r.Context(), `SELECT count(*) FROM public.avoip_bridged_calls WHERE status='Connected'`).Scan(&active) == nil {
+	if active, err := s.countCalls(r.Context(), "", []string{callConnected}); err == nil {
 		fmt.Fprintf(w, "avoip_bridged_active_bridges %d\n", active)
 	}
 }
@@ -171,7 +169,7 @@ func (s *server) saveCallbackDestination(w http.ResponseWriter, r *http.Request)
 		return
 	}
 	id := newUUID()
-	_, err := s.pool.Exec(r.Context(), `INSERT INTO public.avoip_callback_destinations(id,owner,label,kind,destination) VALUES($1,$2,$3,$4,$5) ON CONFLICT(owner,label,destination) DO NOTHING`, id, r.Header.Get("X-Authentik-Username"), strings.TrimSpace(input.Label), input.Kind, value)
+	err := s.storeCallbackDestination(r.Context(), callbackDestinationRow{ID: id, Owner: r.Header.Get("X-Authentik-Username"), Label: strings.TrimSpace(input.Label), Kind: input.Kind, Destination: value})
 	if err != nil {
 		http.Error(w, "callback destination could not be saved", 503)
 		return
@@ -212,18 +210,14 @@ func (s *server) callOptions(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 	}
-	rows, err := s.pool.Query(r.Context(), `SELECT id::text,label,kind,destination FROM public.avoip_callback_destinations WHERE owner=$1 ORDER BY label`, user)
+	rows, err := s.callbackDestinations(r.Context(), user)
 	if err != nil {
 		http.Error(w, "options unavailable", 503)
 		return
 	}
-	defer rows.Close()
 	saved := []map[string]string{}
-	for rows.Next() {
-		var id, label, kind, destination string
-		if rows.Scan(&id, &label, &kind, &destination) == nil {
-			saved = append(saved, map[string]string{"id": id, "label": label, "kind": kind, "destination": destination})
-		}
+	for _, row := range rows {
+		saved = append(saved, map[string]string{"id": row.ID, "label": row.Label, "kind": row.Kind, "destination": row.Destination})
 	}
 	writeJSON(w, map[string]any{"extensions": extensions, "caller_ids": sortedCanonical(mapKeys(callerIDs)), "callback_numbers": sortedCanonical(numbers), "saved_destinations": saved, "timezone": defaultTimezone(r), "confirmation_required": true})
 }
@@ -266,8 +260,7 @@ func (s *server) createBridgedCall(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "timezone must be an explicit IANA timezone", 400)
 		return
 	}
-	var existingID string
-	if err := s.pool.QueryRow(r.Context(), `SELECT id::text FROM public.avoip_bridged_calls WHERE owner=$1 AND idempotency_key=$2`, user, input.IdempotencyKey).Scan(&existingID); err == nil {
+	if existingID, err := s.callByIdempotency(r.Context(), user, input.IdempotencyKey); err == nil {
 		s.writeCallByID(w, r, existingID)
 		return
 	}
@@ -297,8 +290,7 @@ func (s *server) createBridgedCall(w http.ResponseWriter, r *http.Request) {
 	if value, err := strconv.Atoi(strings.TrimSpace(os.Getenv("AVOIP_BRIDGED_PER_USER_CONCURRENCY"))); err == nil && value > 0 {
 		limit = value
 	}
-	var active int
-	if err := s.pool.QueryRow(r.Context(), `SELECT count(*) FROM public.avoip_bridged_calls WHERE owner=$1 AND status IN ('Scheduled','Calling you','Awaiting confirmation','Calling extension','Connected')`, user).Scan(&active); err == nil && active >= limit {
+	if active, err := s.countCalls(r.Context(), user, []string{callScheduled, callCallingYou, callAwaitingConfirmation, callCallingExtension, callConnected}); err == nil && active >= int64(limit) {
 		http.Error(w, "your call limit is reached", 429)
 		return
 	}
@@ -318,9 +310,8 @@ func (s *server) createBridgedCall(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if input.CallbackKind == "saved" {
-		var kind string
-		if err := s.pool.QueryRow(r.Context(), `SELECT kind FROM public.avoip_callback_destinations WHERE id=$1`, input.CallbackDestinationID).Scan(&kind); err == nil {
-			input.CallbackKind = kind
+		if destination, err := s.callbackDestination(r.Context(), input.CallbackDestinationID); err == nil {
+			input.CallbackKind = destination.Kind
 		}
 	}
 	if !adminCanUseCallerID(s, r, extension, input.CallerID) {
@@ -335,11 +326,10 @@ func (s *server) createBridgedCall(w http.ResponseWriter, r *http.Request) {
 		status = callScheduled
 		executeAt = time.Now().UTC()
 	}
-	query := `INSERT INTO public.avoip_bridged_calls(id,owner,initiator_display_name,callback_kind,callback_destination,callback_label,extension,caller_id,provider_id,scheduled_at,timezone,status,idempotency_key,callback_uuid,extension_uuid) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15) ON CONFLICT(owner,idempotency_key) DO NOTHING RETURNING id`
-	var inserted string
-	err = s.pool.QueryRow(r.Context(), query, callID, user, displayName, input.CallbackKind, callback, input.CallbackLabel, extension.Extension, input.CallerID, provider.ID, executeAt, input.Timezone, status, input.IdempotencyKey, callbackUUID, extensionUUID).Scan(&inserted)
-	if errors.Is(err, pgx.ErrNoRows) {
-		if s.pool.QueryRow(r.Context(), `SELECT id::text FROM public.avoip_bridged_calls WHERE owner=$1 AND idempotency_key=$2`, user, input.IdempotencyKey).Scan(&inserted) == nil {
+	created, err := s.storeNewCall(r.Context(), bridgedCallInsertRow{ID: callID, Owner: user, InitiatorDisplayName: displayName, CallbackKind: input.CallbackKind, CallbackDestination: callback, CallbackLabel: input.CallbackLabel, Extension: extension.Extension, CallerID: input.CallerID, ProviderID: provider.ID, ScheduledAt: executeAt, Timezone: input.Timezone, Status: status, IdempotencyKey: input.IdempotencyKey, CallbackUUID: callbackUUID, ExtensionUUID: extensionUUID}, input.Mode)
+	if !created && err == nil {
+		var inserted string
+		if inserted, err = s.callByIdempotency(r.Context(), user, input.IdempotencyKey); err == nil {
 			s.writeCallByID(w, r, inserted)
 			return
 		}
@@ -350,12 +340,11 @@ func (s *server) createBridgedCall(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "call could not be saved", 503)
 		return
 	}
-	_, _ = s.pool.Exec(r.Context(), `INSERT INTO public.avoip_bridged_call_events(call_id,event_type,detail) VALUES($1,'created',$2)`, callID, json.RawMessage(`{"mode":"`+input.Mode+`"}`))
 	if input.Mode == "now" {
 		go s.dispatchBridgedCall(context.Background(), callID)
 	}
 	s.logger.Info("bridged call created", "call_id", callID, "owner", user, "extension", extension.Extension, "callback_kind", input.CallbackKind, "status", status)
-	s.writeCallByID(w, r, inserted)
+	s.writeCallByID(w, r, callID)
 }
 
 func authenticatedDisplayName(r *http.Request) string {
@@ -420,11 +409,12 @@ func (s *server) authorizeCallDestination(r *http.Request, c sipCatalog, input b
 	}
 	var number string
 	if input.CallbackKind == "saved" {
-		var owner, kind string
-		if err := s.pool.QueryRow(r.Context(), `SELECT owner,kind,destination FROM public.avoip_callback_destinations WHERE id=$1`, input.CallbackDestinationID).Scan(&owner, &kind, &number); err != nil || owner != r.Header.Get("X-Authentik-Username") {
+		destination, err := s.callbackDestination(r.Context(), input.CallbackDestinationID)
+		if err != nil || destination.Owner != r.Header.Get("X-Authentik-Username") {
 			return "", sipProvider{}, errors.New("callback destination is not authorized")
 		}
-		if kind == "internal" {
+		number = destination.Destination
+		if destination.Kind == "internal" {
 			return number, sipProvider{ID: "asterisk"}, nil
 		}
 	} else {
@@ -466,38 +456,19 @@ func (s *server) listBridgedCalls(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	user := r.Header.Get("X-Authentik-Username")
-	query := `SELECT id::text,owner,initiator_display_name,callback_kind,callback_destination,callback_label,extension,caller_id,scheduled_at,timezone,status,cancellation_requested,failure_code,hangup_cause,created_at,started_at,answered_at,connected_at,completed_at,cancelled_at,callback_uuid,extension_uuid FROM public.avoip_bridged_calls WHERE owner=$1`
-	args := []any{user}
-	if s.isAdmin(r) && r.URL.Query().Get("all") == "true" {
-		query = `SELECT id::text,owner,initiator_display_name,callback_kind,callback_destination,callback_label,extension,caller_id,scheduled_at,timezone,status,cancellation_requested,failure_code,hangup_cause,created_at,started_at,answered_at,connected_at,completed_at,cancelled_at,callback_uuid,extension_uuid FROM public.avoip_bridged_calls`
-		args = nil
-	}
-	query += ` ORDER BY scheduled_at DESC LIMIT 100`
-	rows, err := s.pool.Query(r.Context(), query, args...)
+	result, err := s.callsForOwner(r.Context(), user, s.isAdmin(r) && r.URL.Query().Get("all") == "true")
 	if err != nil {
 		http.Error(w, "calls unavailable", 503)
 		return
-	}
-	defer rows.Close()
-	result := []bridgedCall{}
-	for rows.Next() {
-		var call bridgedCall
-		if rows.Scan(&call.ID, &call.Owner, &call.InitiatorDisplayName, &call.CallbackKind, &call.CallbackDestination, &call.CallbackLabel, &call.Extension, &call.CallerID, &call.ScheduledAt, &call.Timezone, &call.Status, &call.CancellationRequested, &call.FailureCode, &call.HangupCause, &call.CreatedAt, &call.StartedAt, &call.AnsweredAt, &call.ConnectedAt, &call.CompletedAt, &call.CancelledAt, &call.CallbackUUID, &call.ExtensionUUID) == nil {
-			result = append(result, call)
-		}
 	}
 	writeJSON(w, result)
 }
 
 func (s *server) bridgedCallWorker(ctx context.Context) {
-	if rows, err := s.pool.Query(ctx, `SELECT id::text FROM public.avoip_bridged_calls WHERE status IN ('Calling you','Awaiting confirmation','Calling extension','Connected')`); err == nil {
-		for rows.Next() {
-			var id string
-			if rows.Scan(&id) == nil {
-				go s.reconcileBridgedCall(id)
-			}
+	if ids, err := s.activeCallIDs(ctx); err == nil {
+		for _, id := range ids {
+			go s.reconcileBridgedCall(id)
 		}
-		rows.Close()
 	}
 	ticker := time.NewTicker(2 * time.Second)
 	defer ticker.Stop()
@@ -506,23 +477,15 @@ func (s *server) bridgedCallWorker(ctx context.Context) {
 		case <-ctx.Done():
 			return
 		case <-ticker.C:
-			rows, err := s.pool.Query(ctx, `WITH claimed AS (SELECT id FROM public.avoip_bridged_calls WHERE status=$1 AND scheduled_at <= now() AND scheduled_at >= now() - interval '15 minutes' ORDER BY scheduled_at FOR UPDATE SKIP LOCKED LIMIT 8) UPDATE public.avoip_bridged_calls c SET status=$2,started_at=COALESCE(started_at,now()),updated_at=now(),version=version+1 FROM claimed WHERE c.id=claimed.id RETURNING c.id::text`, callScheduled, callCallingYou)
+			ids, err := s.claimScheduledCalls(ctx)
 			if err != nil {
 				s.logger.Error("bridged call scheduler claim failed", "reason", safeInterfaceError(err))
 				continue
 			}
-			ids := []string{}
-			for rows.Next() {
-				var id string
-				if rows.Scan(&id) == nil {
-					ids = append(ids, id)
-				}
-			}
-			rows.Close()
 			for _, id := range ids {
 				go s.dispatchClaimedBridgedCall(ctx, id)
 			}
-			_, _ = s.pool.Exec(ctx, `UPDATE public.avoip_bridged_calls SET status=$1,failure_code='missed',completed_at=now(),updated_at=now(),version=version+1 WHERE status=$2 AND scheduled_at < now() - interval '15 minutes'`, callFailed, callScheduled)
+			_ = s.markMissedScheduledCalls(ctx)
 		}
 	}
 }
@@ -531,8 +494,7 @@ func (s *server) dispatchClaimedBridgedCall(ctx context.Context, id string) {
 }
 
 func (s *server) writeCallByID(w http.ResponseWriter, r *http.Request, id string) {
-	var call bridgedCall
-	err := s.pool.QueryRow(r.Context(), `SELECT id::text,owner,initiator_display_name,callback_kind,callback_destination,callback_label,extension,caller_id,scheduled_at,timezone,status,cancellation_requested,failure_code,hangup_cause,created_at,started_at,answered_at,connected_at,completed_at,cancelled_at,callback_uuid,extension_uuid FROM public.avoip_bridged_calls WHERE id=$1 AND (owner=$2 OR $3)`, id, r.Header.Get("X-Authentik-Username"), s.isAdmin(r)).Scan(&call.ID, &call.Owner, &call.InitiatorDisplayName, &call.CallbackKind, &call.CallbackDestination, &call.CallbackLabel, &call.Extension, &call.CallerID, &call.ScheduledAt, &call.Timezone, &call.Status, &call.CancellationRequested, &call.FailureCode, &call.HangupCause, &call.CreatedAt, &call.StartedAt, &call.AnsweredAt, &call.ConnectedAt, &call.CompletedAt, &call.CancelledAt, &call.CallbackUUID, &call.ExtensionUUID)
+	call, err := s.callForOwner(r.Context(), id, r.Header.Get("X-Authentik-Username"), s.isAdmin(r))
 	if err != nil {
 		http.Error(w, "call unavailable", 404)
 		return
@@ -547,32 +509,17 @@ func (s *server) cancelBridgedCall(w http.ResponseWriter, r *http.Request) {
 	id := r.PathValue("id")
 	user := r.Header.Get("X-Authentik-Username")
 	tag := s.isAdmin(r)
-	tx, err := s.pool.Begin(r.Context())
+	call, err := s.requestCallCancellation(r.Context(), id, user, tag)
 	if err != nil {
-		http.Error(w, "database unavailable", 503)
-		return
-	}
-	defer tx.Rollback(r.Context())
-	var callback, extension, status string
-	err = tx.QueryRow(r.Context(), `SELECT callback_uuid,extension_uuid,status FROM public.avoip_bridged_calls WHERE id=$1 AND (owner=$2 OR $3) FOR UPDATE`, id, user, tag).Scan(&callback, &extension, &status)
-	if err != nil {
-		http.Error(w, "call not found", 404)
-		return
-	}
-	if status == callScheduled {
-		_, err = tx.Exec(r.Context(), `UPDATE public.avoip_bridged_calls SET status=$2,cancelled_at=now(),completed_at=now(),version=version+1,updated_at=now() WHERE id=$1`, id, callCancelled)
-	} else if status != callCompleted && status != callCancelled && status != callFailed && status != callNoAnswer && status != callBusy {
-		_, err = tx.Exec(r.Context(), `UPDATE public.avoip_bridged_calls SET cancellation_requested=true,version=version+1,updated_at=now() WHERE id=$1`, id)
-	}
-	if err == nil {
-		err = tx.Commit(r.Context())
-	}
-	if err != nil {
-		http.Error(w, "cancel failed", 503)
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			http.Error(w, "call not found", 404)
+		} else {
+			http.Error(w, "cancel failed", 503)
+		}
 		return
 	}
 	s.logger.Info("bridged call cancellation requested", "call_id", id, "owner", user)
-	go s.killCallLegs(callback, extension)
+	go s.killCallLegs(call.CallbackUUID, call.ExtensionUUID)
 	s.writeCallByID(w, r, id)
 }
 
@@ -604,7 +551,7 @@ func (s *server) rescheduleBridgedCall(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	tag := s.isAdmin(r)
-	_, err = s.pool.Exec(r.Context(), `UPDATE public.avoip_bridged_calls SET scheduled_at=$1,timezone=$2,status=$3,version=version+1,updated_at=now() WHERE id=$4 AND (owner=$5 OR $6) AND status=$7`, at.UTC(), body.Timezone, callScheduled, r.PathValue("id"), r.Header.Get("X-Authentik-Username"), tag, callScheduled)
+	err = s.rescheduleCall(r.Context(), r.PathValue("id"), r.Header.Get("X-Authentik-Username"), tag, at, body.Timezone)
 	if err != nil {
 		http.Error(w, "reschedule failed or call is no longer pending", 409)
 		return
@@ -639,13 +586,12 @@ func (s *server) killCallLegs(callback, extension string) {
 }
 
 func (s *server) dispatchBridgedCall(ctx context.Context, id string) {
-	var call bridgedCall
-	var gateway string
 	var confirmation bool = true
-	err := s.pool.QueryRow(ctx, `UPDATE public.avoip_bridged_calls SET status=$2,started_at=COALESCE(started_at,now()),updated_at=now(),version=version+1 WHERE id=$1 AND status IN ($3,$4) AND telephony_job_id='' AND scheduled_at <= now() RETURNING id::text,initiator_display_name,callback_destination,callback_kind,extension,caller_id,callback_uuid,extension_uuid,provider_id`, id, callCallingYou, callScheduled, callCallingYou).Scan(&call.ID, &call.InitiatorDisplayName, &call.CallbackDestination, &call.CallbackKind, &call.Extension, &call.CallerID, &call.CallbackUUID, &call.ExtensionUUID, &gateway)
+	call, err := s.startCallDispatch(ctx, id)
 	if err != nil {
 		return
 	}
+	gateway := call.ProviderID
 	catalog, _, err := s.cachedCatalog()
 	if err != nil {
 		s.logger.Warn("bridged call dispatch policy lookup failed", "call_id", id, "reason", safeInterfaceError(err))
@@ -695,8 +641,7 @@ func (s *server) dispatchBridgedCall(ctx context.Context, id string) {
 	}
 	job := strings.TrimSpace(result)
 	s.logger.Info("bridged call origination accepted", "call_id", id, "callback_uuid", call.CallbackUUID, "provider_id", gateway)
-	_, _ = s.pool.Exec(ctx, `UPDATE public.avoip_bridged_calls SET telephony_job_id=$2,status=$3,updated_at=now(),version=version+1 WHERE id=$1 AND telephony_job_id=''`, id, job, callCallingYou)
-	_, _ = s.pool.Exec(ctx, `INSERT INTO public.avoip_bridged_call_events(call_id,event_type,detail) VALUES($1,'origination_accepted',$2)`, id, json.RawMessage(`{"job":"`+job+`"}`))
+	_ = s.recordOriginationAccepted(ctx, id, job)
 	go s.reconcileBridgedCall(id)
 }
 
@@ -769,7 +714,7 @@ func (s *server) fetchBridgedCallPrompt(ctx context.Context, call bridgedCall) (
 }
 
 func (s *server) failCall(ctx context.Context, id, reason string) {
-	_, _ = s.pool.Exec(ctx, `UPDATE public.avoip_bridged_calls SET status=$2,failure_code=$3,completed_at=now(),updated_at=now(),version=version+1 WHERE id=$1 AND status NOT IN ('Completed','Cancelled','Failed','Busy','No answer')`, id, callFailed, reason)
+	_ = s.markCallFailed(ctx, id, reason)
 }
 func (s *server) reconcileBridgedCall(id string) {
 	ticker := time.NewTicker(2 * time.Second)
@@ -780,21 +725,19 @@ func (s *server) reconcileBridgedCall(id string) {
 		select {
 		case <-ticker.C:
 			ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
-			var callback, extension, status string
-			var startedAt time.Time
-			err := s.pool.QueryRow(ctx, `SELECT callback_uuid,extension_uuid,status,started_at FROM public.avoip_bridged_calls WHERE id=$1`, id).Scan(&callback, &extension, &status, &startedAt)
-			if err != nil || status == callCancelled || status == callCompleted || status == callFailed || status == callNoAnswer || status == callBusy {
+			call, err := s.callReconciliationState(ctx, id)
+			if err != nil || terminalCallStatus(call.Status) {
 				cancel()
 				return
 			}
-			stage, _ := freeSwitchVariable(ctx, telephonyEnv("AVOIP_ESL_ADDRESS"), telephonyEnv("AVOIP_ESL_SECRET"), callback, "bridged_call_stage")
+			stage, _ := freeSwitchVariable(ctx, telephonyEnv("AVOIP_ESL_ADDRESS"), telephonyEnv("AVOIP_ESL_SECRET"), call.CallbackUUID, "bridged_call_stage")
 			stage = strings.TrimSpace(stage)
 			stageStatus := map[string]string{"awaiting_confirmation": callAwaitingConfirmation, "calling_extension": callCallingExtension, "connected": callConnected}[stage]
 			if stageStatus != "" {
-				_, _ = s.pool.Exec(ctx, `UPDATE public.avoip_bridged_calls SET status=$2,answered_at=COALESCE(answered_at,now()),connected_at=CASE WHEN $2='Connected' THEN COALESCE(connected_at,now()) ELSE connected_at END,updated_at=now(),version=version+1 WHERE id=$1 AND status NOT IN ('Completed','Cancelled','Failed','Busy','No answer')`, id, stageStatus)
+				_ = s.markCallStage(ctx, id, stageStatus)
 			}
-			callbackExists, callbackErr := freeSwitchUUIDExists(ctx, telephonyEnv("AVOIP_ESL_ADDRESS"), telephonyEnv("AVOIP_ESL_SECRET"), callback)
-			extensionExists, extensionErr := freeSwitchUUIDExists(ctx, telephonyEnv("AVOIP_ESL_ADDRESS"), telephonyEnv("AVOIP_ESL_SECRET"), extension)
+			callbackExists, callbackErr := freeSwitchUUIDExists(ctx, telephonyEnv("AVOIP_ESL_ADDRESS"), telephonyEnv("AVOIP_ESL_SECRET"), call.CallbackUUID)
+			extensionExists, extensionErr := freeSwitchUUIDExists(ctx, telephonyEnv("AVOIP_ESL_ADDRESS"), telephonyEnv("AVOIP_ESL_SECRET"), call.ExtensionUUID)
 			if callbackErr != nil || extensionErr != nil {
 				cancel()
 				continue
@@ -803,8 +746,8 @@ func (s *server) reconcileBridgedCall(id string) {
 			// necessarily visible to uuid_exists. Do not turn that short window
 			// into a false No answer result. Once a stage has been stamped, the
 			// channel was observed and normal terminal mapping is safe.
-			if !callbackExists && !extensionExists && bridgedCallMayFinalizeNoAnswer(startedAt, stage) {
-				_, _ = s.pool.Exec(ctx, `UPDATE public.avoip_bridged_calls SET status=CASE WHEN cancellation_requested THEN $2 WHEN status='Connected' THEN $3 ELSE $4 END,completed_at=now(),cancelled_at=CASE WHEN cancellation_requested THEN now() ELSE cancelled_at END,updated_at=now(),version=version+1 WHERE id=$1 AND status NOT IN ('Completed','Cancelled','Failed','Busy','No answer')`, id, callCancelled, callCompleted, callNoAnswer)
+			if !callbackExists && !extensionExists && call.StartedAt != nil && bridgedCallMayFinalizeNoAnswer(*call.StartedAt, stage) {
+				_ = s.finalizeCall(ctx, id)
 			}
 			cancel()
 		case <-deadline.C:

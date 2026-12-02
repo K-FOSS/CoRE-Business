@@ -23,7 +23,6 @@ import (
 
 	"github.com/aws/aws-sdk-go-v2/aws"
 	"github.com/aws/aws-sdk-go-v2/service/s3"
-	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	_ "github.com/jackc/pgx/v5/stdlib"
 	"gorm.io/gorm"
@@ -568,8 +567,8 @@ func (s *server) receive(w http.ResponseWriter, r *http.Request) {
 	}
 	message.From = from
 	message.To = to
-	var alreadyStored bool
-	if err := s.pool.QueryRow(r.Context(), `SELECT EXISTS(SELECT 1 FROM public.flowroute_inbound_messages WHERE message_id=$1 UNION ALL SELECT 1 FROM public.sms_deleted_messages WHERE message_id=$1)`, message.ID).Scan(&alreadyStored); err != nil {
+	alreadyStored, err := s.messageExistsOrDeleted(r.Context(), message.ID)
+	if err != nil {
 		s.logger.Warn("callback duplicate check failed", "message_id", message.ID, "failure_stage", "check_duplicate", "response_status", http.StatusServiceUnavailable)
 		s.reply(w, r, message.ID, "database_error", http.StatusServiceUnavailable)
 		return
@@ -665,55 +664,18 @@ func (s *server) receive(w http.ResponseWriter, r *http.Request) {
 		mediaKeys[i] = key
 	}
 
-	var inserted bool
-	tx, err := s.pool.Begin(r.Context())
+	mediaRows := make([]inboundMediaRecord, 0, len(message.Media))
+	for i, media := range message.Media {
+		key := mediaKeys[i]
+		mediaRows = append(mediaRows, inboundMediaRecord{ID: media.ID, MessageID: message.ID, FileName: safeFileName(media.Attributes.FileName), MIMEType: media.Attributes.MIMEType, ObjectKey: &key})
+	}
+	inserted, err := s.persistInboundMessage(r.Context(), smsRecord{ID: message.ID, Sender: message.From, Recipient: message.To, Body: message.Body, Direction: "inbound", IsMMS: message.IsMMS, ReceivedAt: message.Timestamp, ProviderID: "flowroute"}, mediaRows)
 	if err != nil {
-		s.logger.Warn("message persistence failed", "message_id", message.ID, "failure_stage", "begin_transaction", "response_status", http.StatusServiceUnavailable)
+		s.logger.Error("message persistence failed", "message_id", message.ID, "failure_stage", "persist_message", "is_mms", message.IsMMS, "attachment_count", len(message.Media), "attachment_bytes", mediaTotal, "response_status", http.StatusServiceUnavailable)
 		s.reply(w, r, message.ID, "database_error", http.StatusServiceUnavailable)
 		return
 	}
-	defer tx.Rollback(r.Context())
 
-	if _, err = tx.Exec(r.Context(), `SELECT pg_advisory_xact_lock(hashtextextended($1,0))`, message.ID); err != nil {
-		s.reply(w, r, message.ID, "database_error", 503)
-		return
-	}
-	var deleted bool
-	if err = tx.QueryRow(r.Context(), `SELECT EXISTS(SELECT 1 FROM public.sms_deleted_messages WHERE message_id=$1)`, message.ID).Scan(&deleted); err != nil {
-		s.reply(w, r, message.ID, "database_error", 503)
-		return
-	}
-	if deleted {
-		s.reply(w, r, message.ID, "duplicate", 200)
-		return
-	}
-	err = tx.QueryRow(r.Context(), `
-INSERT INTO public.flowroute_inbound_messages
-    (message_id, sender, recipient, body, direction, is_mms, received_at)
-VALUES ($1, $2, $3, $4, 'inbound', $5, $6)
-ON CONFLICT (message_id) DO NOTHING
-RETURNING true`, message.ID, message.From, message.To, nullableBody(message.Body), message.IsMMS, message.Timestamp).Scan(&inserted)
-	if errors.Is(err, pgx.ErrNoRows) {
-		inserted, err = false, nil
-	}
-	persistStage := "insert_message"
-	if err == nil && inserted {
-		for i, media := range message.Media {
-			persistStage = "insert_media"
-			if _, err = tx.Exec(r.Context(), `INSERT INTO public.flowroute_inbound_media (media_id,message_id,file_name,mime_type,content,object_key) VALUES ($1,$2,$3,$4,NULL,$5) ON CONFLICT (media_id) DO NOTHING`, media.ID, message.ID, safeFileName(media.Attributes.FileName), media.Attributes.MIMEType, mediaKeys[i]); err != nil {
-				break
-			}
-		}
-	}
-	if err == nil {
-		persistStage = "commit_transaction"
-		err = tx.Commit(r.Context())
-	}
-	if err != nil {
-		s.logger.Error("message persistence failed", "message_id", message.ID, "failure_stage", persistStage, "is_mms", message.IsMMS, "attachment_count", len(message.Media), "attachment_bytes", mediaTotal, "response_status", http.StatusServiceUnavailable)
-		s.reply(w, r, message.ID, "database_error", http.StatusServiceUnavailable)
-		return
-	}
 	s.logger.Debug("callback message persisted", "message_id", message.ID, "is_mms", message.IsMMS, "attachment_count", len(message.Media), "attachment_bytes", mediaTotal)
 	branch := "duplicate"
 	if inserted {
@@ -997,13 +959,17 @@ func (s *server) listMessages(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	rows, err := s.reader().Query(r.Context(), `SELECT message_id,sender,recipient,body,received_at,is_mms,direction FROM public.flowroute_inbound_messages WHERE ((direction='inbound' AND recipient = ANY($1)) OR (direction='outbound' AND sender = ANY($1))) AND ($2::timestamptz IS NULL OR (received_at, message_id) < ($2::timestamptz, $3)) ORDER BY received_at DESC, message_id DESC LIMIT 200`, numbers, nullableTime(before), r.URL.Query().Get("before_id"))
+	args := messageQueryArgs{}
+	if !before.IsZero() {
+		raw, id := r.URL.Query().Get("before"), r.URL.Query().Get("before_id")
+		args.Before, args.BeforeID = &raw, &id
+	}
+	rows, err := s.loadMessages(r.Context(), numbers, args)
 	if err != nil {
-		s.logger.Warn("inbox message list failed", "failure_stage", "query_messages", "response_status", http.StatusServiceUnavailable)
+		s.logger.Warn("inbox message list failed", "failure_stage", "load_messages", "response_status", http.StatusServiceUnavailable)
 		http.Error(w, "database unavailable", http.StatusServiceUnavailable)
 		return
 	}
-	defer rows.Close()
 	type mediaInfo struct {
 		ID       string `json:"id"`
 		FileName string `json:"file_name"`
@@ -1019,59 +985,19 @@ func (s *server) listMessages(w http.ResponseWriter, r *http.Request) {
 		Direction  string      `json:"direction"`
 		Media      []mediaInfo `json:"media"`
 	}
-	result := make([]inboxMessage, 0)
-	for rows.Next() {
-		var item inboxMessage
-		if err := rows.Scan(&item.ID, &item.Sender, &item.Recipient, &item.Body, &item.ReceivedAt, &item.IsMMS, &item.Direction); err != nil {
-			s.logger.Warn("inbox message list failed", "failure_stage", "scan_message", "response_status", http.StatusInternalServerError)
-			http.Error(w, "database error", http.StatusInternalServerError)
-			return
-		}
+	result := make([]inboxMessage, 0, len(rows))
+	for _, row := range rows {
+		item := inboxMessage{ID: row.record.ID, Sender: row.record.Sender, Recipient: row.record.Recipient, Body: row.record.Body, ReceivedAt: row.record.ReceivedAt, IsMMS: row.record.IsMMS, Direction: row.record.Direction, Media: []mediaInfo{}}
 		if normalized, ok := normalizePhoneNumber(item.Sender); ok {
 			item.Sender = normalized
 		}
 		if normalized, ok := normalizePhoneNumber(item.Recipient); ok {
 			item.Recipient = normalized
 		}
-		item.Media = []mediaInfo{}
+		for _, attachment := range row.media {
+			item.Media = append(item.Media, mediaInfo{ID: attachment.id, FileName: attachment.fileName, MIMEType: attachment.mimeType})
+		}
 		result = append(result, item)
-	}
-	if rows.Err() != nil {
-		s.logger.Warn("inbox message list failed", "failure_stage", "read_messages", "response_status", http.StatusInternalServerError)
-		http.Error(w, "database error", http.StatusInternalServerError)
-		return
-	}
-	messageIndexes := make(map[string]int, len(result))
-	messageIDs := make([]string, 0, len(result))
-	for i := range result {
-		messageIndexes[result[i].ID] = i
-		messageIDs = append(messageIDs, result[i].ID)
-	}
-	if len(messageIDs) > 0 {
-		mediaRows, err := s.reader().Query(r.Context(), `SELECT message_id,media_id,file_name,mime_type FROM public.flowroute_inbound_media WHERE message_id=ANY($1) UNION ALL SELECT message_id,id,file_name,mime_type FROM public.sms_outbound_media WHERE message_id=ANY($1) ORDER BY media_id`, messageIDs)
-		if err != nil {
-			s.logger.Warn("inbox message list failed", "failure_stage", "query_media_metadata", "message_count", len(messageIDs), "response_status", http.StatusInternalServerError)
-			http.Error(w, "database error", http.StatusInternalServerError)
-			return
-		}
-		defer mediaRows.Close()
-		for mediaRows.Next() {
-			var messageID string
-			var item mediaInfo
-			if err := mediaRows.Scan(&messageID, &item.ID, &item.FileName, &item.MIMEType); err != nil {
-				s.logger.Warn("inbox message list failed", "failure_stage", "scan_media_metadata", "message_count", len(messageIDs), "response_status", http.StatusInternalServerError)
-				http.Error(w, "database error", http.StatusInternalServerError)
-				return
-			}
-			if i, ok := messageIndexes[messageID]; ok {
-				result[i].Media = append(result[i].Media, item)
-			}
-		}
-		if mediaRows.Err() != nil {
-			s.logger.Warn("inbox message list failed", "failure_stage", "read_media_metadata", "message_count", len(messageIDs), "response_status", http.StatusInternalServerError)
-			http.Error(w, "database error", http.StatusInternalServerError)
-			return
-		}
 	}
 	w.Header().Set("Cache-Control", "no-store")
 	w.Header().Set("Content-Type", "application/json")
@@ -1093,17 +1019,9 @@ func (s *server) getMedia(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "forbidden", 403)
 		return
 	}
-	var mimeType, fileName, objectKey string
-	var content []byte
-	err := s.reader().QueryRow(r.Context(), `SELECT mime_type,file_name,object_key,content FROM (
-SELECT m.media_id,m.mime_type,m.file_name,COALESCE(m.object_key,'') AS object_key,m.content,msg.direction,msg.sender,msg.recipient
-FROM public.flowroute_inbound_media m JOIN public.flowroute_inbound_messages msg USING(message_id)
-UNION ALL
-SELECT m.id,m.mime_type,m.file_name,m.object_key,NULL,msg.direction,msg.sender,msg.recipient
-FROM public.sms_outbound_media m JOIN public.flowroute_inbound_messages msg ON msg.message_id=m.message_id
-) media WHERE media.media_id=$1 AND ((direction='inbound' AND recipient=ANY($2)) OR (direction='outbound' AND sender=ANY($2)))`, r.PathValue("id"), numbers).Scan(&mimeType, &fileName, &objectKey, &content)
+	media, err := s.mediaForNumbers(r.Context(), r.PathValue("id"), numbers)
 	if err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
 			s.logger.Debug("MMS media not found or unauthorized", "response_status", http.StatusNotFound)
 			http.NotFound(w, r)
 			return
@@ -1112,18 +1030,18 @@ FROM public.sms_outbound_media m JOIN public.flowroute_inbound_messages msg ON m
 		http.Error(w, "media unavailable", http.StatusServiceUnavailable)
 		return
 	}
-	w.Header().Set("Content-Type", mimeType)
+	w.Header().Set("Content-Type", media.MIMEType)
 	w.Header().Set("Cache-Control", "private, no-store")
-	w.Header().Set("Content-Disposition", mime.FormatMediaType("inline", map[string]string{"filename": safeFileName(fileName)}))
+	w.Header().Set("Content-Disposition", mime.FormatMediaType("inline", map[string]string{"filename": safeFileName(media.FileName)}))
 	w.Header().Set("X-Content-Type-Options", "nosniff")
-	var source io.Reader = bytes.NewReader(content)
+	var source io.Reader = bytes.NewReader(media.Content)
 	var object io.ReadCloser
-	if objectKey != "" {
+	if media.ObjectKey != nil && *media.ObjectKey != "" {
 		if s.mediaStore == nil {
 			http.Error(w, "media unavailable", http.StatusServiceUnavailable)
 			return
 		}
-		stored, storeErr := s.mediaStore.client.GetObject(r.Context(), &s3.GetObjectInput{Bucket: aws.String(s.mediaStore.bucket), Key: aws.String(objectKey)})
+		stored, storeErr := s.mediaStore.client.GetObject(r.Context(), &s3.GetObjectInput{Bucket: aws.String(s.mediaStore.bucket), Key: media.ObjectKey})
 		if storeErr != nil {
 			http.Error(w, "media unavailable", http.StatusNotFound)
 			return
@@ -1137,22 +1055,8 @@ FROM public.sms_outbound_media m JOIN public.flowroute_inbound_messages msg ON m
 		err = nil
 	}
 	if err != nil {
-		s.logger.Warn("MMS media response failed", "media_id", r.PathValue("id"), "failure_stage", "stream_media", "mime_type", mimeType, "content_bytes", len(content), "bytes_written", written, "response_status", http.StatusOK)
+		s.logger.Warn("MMS media response failed", "media_id", r.PathValue("id"), "failure_stage", "stream_media", "mime_type", media.MIMEType, "content_bytes", len(media.Content), "bytes_written", written, "response_status", http.StatusOK)
 		return
 	}
-	s.logger.Debug("MMS media served", "media_id", r.PathValue("id"), "mime_type", mimeType, "content_bytes", len(content), "bytes_written", written, "response_status", http.StatusOK)
-}
-
-func nullableBody(body *string) any {
-	if body == nil {
-		return nil
-	}
-	return *body
-}
-
-func nullableTime(value time.Time) any {
-	if value.IsZero() {
-		return nil
-	}
-	return value
+	s.logger.Debug("MMS media served", "media_id", r.PathValue("id"), "mime_type", media.MIMEType, "content_bytes", len(media.Content), "bytes_written", written, "response_status", http.StatusOK)
 }
