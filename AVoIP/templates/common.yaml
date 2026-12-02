@@ -388,7 +388,7 @@
           - name: PGSSLROOTCERT
             value: '/etc/ssl/certs/ca-certificates.crt'
           - name: PGCONNECT_TIMEOUT
-            value: '{{ default 30 .Values.kamailio.registrar.database.connectTimeoutSeconds }}'
+            value: '{{ default 60 .Values.kamailio.registrar.database.connectTimeoutSeconds }}'
           - name: REGISTRAR_DB_URL
             valueFrom:
               secretKeyRef:
@@ -1227,7 +1227,7 @@ controllers:
               printf '[avoip-voicemail]\nenabled => yes\ndsn => avoip-voicemail\nusername => %s\npassword => %s\npre-connect => yes\n' "$db_username" "$db_password"
             } > /tmp/avoip-res_odbc.conf
             {
-              printf '[avoip-voicemail]\nDriver={{ .Values.asterisk.voicemail.odbcDriver }}\nServername={{ $asteriskCdrHost }}\nPort={{ .Values.asterisk.cdr.port }}\nDatabase=%s\nUsername=%s\nPassword=%s\nSSLmode=prefer\n' "$db_username" "$db_username" "$db_password"
+              printf '[avoip-voicemail]\nDriver={{ .Values.asterisk.voicemail.odbcDriver }}\nServername={{ $asteriskCdrHost }}\nPort={{ .Values.asterisk.cdr.port }}\nDatabase=%s\nUsername=%s\nPassword=%s\nSSLmode=prefer\nPqopt={connect_timeout={{ .Values.asterisk.cdr.connectTimeoutSeconds }}}\n' "$db_username" "$db_username" "$db_password"
             } > /tmp/avoip-odbc.ini
             unset db_username db_password
             {{- end }}
@@ -1240,6 +1240,8 @@ controllers:
         env:
           - name: TZ
             value: '{{ include "avoip.asterisk.timeZone" . }}'
+          - name: PGCONNECT_TIMEOUT
+            value: '{{ .Values.asterisk.cdr.connectTimeoutSeconds }}'
         {{- if or .Values.asterisk.voicemail.enabled .Values.freeswitch.voicemail.enabled }}
           - name: ODBCINI
             value: /tmp/avoip-odbc.ini
@@ -1422,7 +1424,7 @@ controllers:
           - name: PGSSLROOTCERT
             value: '/etc/ssl/certs/ca-certificates.crt'
           - name: PGCONNECT_TIMEOUT
-            value: '5'
+            value: '{{ default 60 $instance.registrar.database.connectTimeoutSeconds }}'
           - name: PGUSER
             valueFrom:
               secretKeyRef:

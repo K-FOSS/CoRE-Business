@@ -97,11 +97,13 @@ controllers:
           - name: LOGS_LEVEL
             value: info
 {{- if eq $component "apiserver" }}
-          - name: DATABASE_URL
+          - name: ROUTR_DATABASE_URL
             valueFrom:
               secretKeyRef:
                 name: '{{ default (printf "%s-routr" $name) $.Values.routr.database.connectionSecret }}'
                 key: psqlURI
+          - name: DATABASE_URL
+            value: '$(ROUTR_DATABASE_URL)?connect_timeout={{ $.Values.routr.database.connectTimeoutSeconds }}'
           - name: TLS_ON
             value: 'true'
 {{- end }}
@@ -217,11 +219,13 @@ controllers:
           tag: '{{ .Values.routr.imageVersion }}'
           pullPolicy: IfNotPresent
         env:
-          - name: DATABASE_URL
+          - name: ROUTR_DATABASE_URL
             valueFrom:
               secretKeyRef:
                 name: '{{ default (printf "%s-routr" $name) .Values.routr.database.connectionSecret }}'
                 key: psqlURI
+          - name: DATABASE_URL
+            value: '$(ROUTR_DATABASE_URL)?connect_timeout={{ .Values.routr.database.connectTimeoutSeconds }}'
 services:
 {{- range $component := (list "apiserver" "connect" "dispatcher" "location" "registry" "requester") }}
   routr-{{ $component }}:

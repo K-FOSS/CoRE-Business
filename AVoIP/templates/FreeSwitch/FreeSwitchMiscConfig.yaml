@@ -162,7 +162,7 @@ data:
   cdr_pg_csv.conf.xml: |
     <configuration name="cdr_pg_csv.conf" description="PostgreSQL CDR Format">
       <settings>
-        <param name="db-info" value="host={{ $cdrHost }} port={{ $.Values.freeswitch.cdr.port }} dbname=$${username} user=$${username} password=$${password} connect_timeout=10"/>
+        <param name="db-info" value="host={{ $cdrHost }} port={{ $.Values.freeswitch.cdr.port }} dbname=$${username} user=$${username} password=$${password} connect_timeout={{ $.Values.freeswitch.cdr.connectTimeoutSeconds }}"/>
         <param name="db-table" value="{{ $.Values.freeswitch.cdr.table }}"/>
         <param name="legs" value="{{ $.Values.freeswitch.cdr.legs }}"/>
         <param name="spool-dir" value="/var/log/freeswitch/cdr-pg-csv"/>

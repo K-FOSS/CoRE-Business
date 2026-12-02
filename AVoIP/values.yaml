@@ -11,6 +11,7 @@ routr:
   enabled: false
   imageVersion: '2.13.6'
   database:
+    connectTimeoutSeconds: 60
     username: routr
     connectionSecret: ''
     host: ''
@@ -227,24 +228,24 @@ flowrouteSMS:
   images:
     web:
       repository: 'slop.writemy.codes/core/core-business/flowroute-sms-web'
-      tag: '1-734707e2f6cfcb0e26c82db2c2b6346651b02776'
-      digest: 'sha256:058b3e83541469fd2ce28f70460fa8a496239c48f06bdf2addf3968eb7c46b11'
+      tag: '1-4e7ebd8efcafa8a9c30bfe9de4d93f69713239f7'
+      digest: 'sha256:ada39c886b38acf647d107cfa74847dfc683622252843ea3e7229a7f84dc0426'
     api:
       repository: 'slop.writemy.codes/core/core-business/flowroute-sms-api'
-      tag: '1-734707e2f6cfcb0e26c82db2c2b6346651b02776'
-      digest: 'sha256:605a4613b2e991417b7ef349fd2e6c64aeef08ce6819e0f9f4a3139c141d8a9e'
+      tag: '1-4e7ebd8efcafa8a9c30bfe9de4d93f69713239f7'
+      digest: 'sha256:02a86e53b19afc5fe7646a0ec3ba41388a5445ac03ae499848fa689885cfb838'
     webhook:
       repository: 'slop.writemy.codes/core/core-business/flowroute-sms-webhook'
-      tag: '1-734707e2f6cfcb0e26c82db2c2b6346651b02776'
-      digest: 'sha256:fbb2de5929e39d4bb8af7147447fd37967465774ecc6130b4af039039855feb3'
+      tag: '1-4e7ebd8efcafa8a9c30bfe9de4d93f69713239f7'
+      digest: 'sha256:f0fb2c103bd79d080477bf25c305a3822922dc413e4b048ad4eb8d7814a0b5bf'
     media:
       repository: 'slop.writemy.codes/core/core-business/flowroute-sms-media'
-      tag: '1-734707e2f6cfcb0e26c82db2c2b6346651b02776'
-      digest: 'sha256:7106f874654e28f9d71438024ba1a535cdec61c29136cd75da98949232c16c81'
+      tag: '1-4e7ebd8efcafa8a9c30bfe9de4d93f69713239f7'
+      digest: 'sha256:18e103c1c3e60970988693d9d4c22e0c5c0584872bf4d4b1a6953917a0d71583'
     'tts-cache':
       repository: 'slop.writemy.codes/core/core-business/flowroute-sms-tts-cache'
-      tag: '1-734707e2f6cfcb0e26c82db2c2b6346651b02776'
-      digest: 'sha256:9788e7421988e74b1d42851e0ca511eac2d1d50ab8e2a8043ebded87225089a9'
+      tag: '1-4e7ebd8efcafa8a9c30bfe9de4d93f69713239f7'
+      digest: 'sha256:ba89be8b5fbbb62dc62a7bec47b8c93f48d45a19b75b46acd3a94a322b080c33'
   callbackSecret:
     name: ''
     key: 'CallbackToken'
@@ -467,7 +468,7 @@ kamailio:
           enabled: false
           host: ''
           port: 5432
-          connectTimeoutSeconds: 30
+          connectTimeoutSeconds: 60
           username: ''
           secretName: ''
           terraformProvider: ''
@@ -662,7 +663,7 @@ kamailio:
         enabled: false
         host: ''
         port: 5432
-        connectTimeoutSeconds: 30
+        connectTimeoutSeconds: 60
         username: ''
         secretName: ''
         terraformProvider: ''
@@ -1080,6 +1081,7 @@ asterisk:
     enabled: true
     host: ''
     port: 5432
+    connectTimeoutSeconds: 60
     table: 'cdr'
     terraformProvider: ''
     crossplaneProvider: ''
@@ -1283,6 +1285,7 @@ freeswitch:
     # Defaults to the site-local endpoint for the rendered cluster.
     host: ''
     port: 5432
+    connectTimeoutSeconds: 60
     table: 'cdr'
     legs: 'ab'
     # Empty values derive psql-<datacenter>-<region> from the rendered site.
@@ -1599,6 +1602,7 @@ jitsi-meet:
 # Site-local Authentik administration; enable separately from managed SIP routing.
 avoipAdmin:
   enabled: true
+  databaseConnectTimeoutSeconds: 60
   primaryRegion: 'yvr'
   providerCredentials: {}
   databaseRemoteKey: 'AVoIP/Admin/Database'
@@ -1618,8 +1622,8 @@ avoipAdmin:
       key: 'Token'
   image:
     repository: 'slop.writemy.codes/core/core-business/flowroute-sms-admin'
-    tag: '1-27235e88281678ca0ede3dbfdff3344ff15b7540'
-    digest: 'sha256:8dda057a23a748cbfeb5bdf594b57a04cef94a6ccf5bfe445bb1c3b126f1bbe2'
+    tag: '1-4e7ebd8efcafa8a9c30bfe9de4d93f69713239f7'
+    digest: 'sha256:09247be34fa5ae294f29d453a162e0d6d287809043d053c5177aea08022ae6da'
   # null delegates catalog writes to administrators; an object is Git-managed.
   catalog: null
   audioEndpoints:

@@ -196,7 +196,9 @@ controllers:
                 name: '{{ $dbName }}'
                 key: 'psqlURI'
           - name: 'DATABASE_CONNECT_TIMEOUT_SECONDS'
-            value: '{{ $.Values.flowrouteSMS.databaseConnectTimeoutSeconds }}'
+            value: '{{ $.Values.avoipAdmin.databaseConnectTimeoutSeconds }}'
+          - name: 'PGCONNECT_TIMEOUT'
+            value: '{{ $.Values.avoipAdmin.databaseConnectTimeoutSeconds }}'
           - name: 'AVOIP_ROUTING_TOKEN'
             valueFrom:
               secretKeyRef:
