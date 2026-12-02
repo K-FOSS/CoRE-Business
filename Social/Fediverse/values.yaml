@@ -29,11 +29,11 @@ mastodon:
     webBackendRequestTimeout: '15s'
   image:
     repository: 'ghcr.io/glitch-soc/mastodon'
-    tag: 'v4.7.6@sha256:b25e1b8ac3b43c0552fa1b44666c16f2c81576cc6e80170d692148a9c7687d4b'
+    tag: 'v5.0.0@sha256:3f2ca4e2c2a08f56f1c2ec7033b5a720712cc3320bfdc5f01c612a44c42df239'
     pullPolicy: 'IfNotPresent'
   streamingImage:
     repository: 'ghcr.io/mastodon/mastodon-streaming'
-    tag: 'v4.7.6@sha256:5b95d22c22f1d101fd2eb5dac62ad0ca2a93a5b60e410dc071ae645e98cc73e6'
+    tag: 'v5.0.0@sha256:aae5cc3e9022c47dcfab6c3cd98944e4aff65a8d7a4e96d1bffba1e8bb2b44bf'
     pullPolicy: 'IfNotPresent'
   user:
     name: 'mastodon'

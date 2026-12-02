@@ -73,7 +73,7 @@ configMaps:
   mastodon-omniauth-host:
     forceRename: 'mastodon-omniauth-host'
     includeInChecksum: true
-    includeChecksumInControllers: ['web', 'sidekiq', 'migrate']
+    includeChecksumInControllers: ['web', 'sidekiq', 'migrate', 'postMigrate']
     data:
       'zz_omniauth_host.rb': |
         OmniAuth.config.full_host = {{ printf "https://%s" .Values.mastodon.domain | quote }}
@@ -96,17 +96,19 @@ controllers:
         secret.reloader.stakater.com/reload: {{ .Values.mastodon.user.s3CredentialsSecretName | quote }}
       affinity:
         podAntiAffinity:
-          requiredDuringSchedulingIgnoredDuringExecution:
-            - labelSelector:
-                matchLabels:
-                  app.kubernetes.io/controller: 'web'
-                  app.kubernetes.io/instance: {{ .Release.Name | quote }}
-                  app.kubernetes.io/name: {{ .Release.Name | quote }}
-              topologyKey: {{ .Values.mastodon.scheduling.topologyKey | quote }}
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              podAffinityTerm:
+                labelSelector:
+                  matchLabels:
+                    app.kubernetes.io/controller: 'web'
+                    app.kubernetes.io/instance: {{ .Release.Name | quote }}
+                    app.kubernetes.io/name: {{ .Release.Name | quote }}
+                topologyKey: {{ .Values.mastodon.scheduling.topologyKey | quote }}
       topologySpreadConstraints:
         - maxSkew: 1
           topologyKey: {{ .Values.mastodon.scheduling.topologyKey | quote }}
-          whenUnsatisfiable: {{ .Values.mastodon.scheduling.whenUnsatisfiable | quote }}
+          whenUnsatisfiable: 'ScheduleAnyway'
           labelSelector:
             matchLabels:
               app.kubernetes.io/controller: 'web'
@@ -427,6 +429,32 @@ controllers:
       restartPolicy: 'OnFailure'
     containers:
       migrate:
+        image:
+          {{- toYaml .Values.mastodon.image | nindent 10 }}
+        args: ['bundle', 'exec', 'rails', 'db:migrate']
+        env:
+          SKIP_POST_DEPLOYMENT_MIGRATIONS: 'true'
+          {{- include "mastodon.runtimeEnv" . | nindent 10 }}
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: false
+          capabilities:
+            drop: ['ALL']
+        resources:
+          {{- toYaml .Values.mastodon.resources.migrate | nindent 10 }}
+  postMigrate:
+    enabled: true
+    type: 'job'
+    serviceAccount:
+      identifier: {{ .Release.Name | quote }}
+    annotations:
+      argocd.argoproj.io/hook: 'Sync'
+      argocd.argoproj.io/hook-delete-policy: 'BeforeHookCreation,HookSucceeded'
+      argocd.argoproj.io/sync-wave: '30'
+    pod:
+      restartPolicy: 'OnFailure'
+    containers:
+      postMigrate:
         image:
           {{- toYaml .Values.mastodon.image | nindent 10 }}
         args: ['bundle', 'exec', 'rails', 'db:migrate']
@@ -998,6 +1026,11 @@ persistence:
             readOnly: true
       migrate:
         migrate:
+          - path: '/opt/mastodon/config/initializers/zz_omniauth_host.rb'
+            subPath: 'zz_omniauth_host.rb'
+            readOnly: true
+      postMigrate:
+        postMigrate:
           - path: '/opt/mastodon/config/initializers/zz_omniauth_host.rb'
             subPath: 'zz_omniauth_host.rb'
             readOnly: true

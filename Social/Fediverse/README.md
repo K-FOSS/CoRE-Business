@@ -9,11 +9,42 @@ federated services as their deployment components are added.
 Mastodon web, streaming, Sidekiq and database migrations are rendered through
 Common. The public [Gateway API](https://gateway-api.sigs.k8s.io/) route sends
 `/api/v1/streaming` to Mastodon’s streaming process and all other paths to web.
+The web rule targets the Common `web` Service by identifier; that Service sets
+`sessionAffinity: 'None'` so new connections can be distributed across ready
+web replicas. A route-targeted Envoy Gateway
+[BackendTrafficPolicy](https://gateway.envoyproxy.io/docs/tasks/traffic/load-balancing/)
+uses round-robin balancing for requests to the HTTPRoute's web and streaming
+backend pods. Envoy passively ejects a backend after five consecutive 5xx
+responses for 30 seconds, with at most half of a backend's endpoints ejected at
+once. Its circuit breaker permits up to 1,024 parallel requests and queues up
+to 256 pending requests per backend, with up to 16 concurrent retries. Envoy
+retries once, with jittered backoff, only on connection failure, a reset before
+request delivery, or an HTTP/2 refused stream. These conditions indicate that
+the backend did not process the request, so retries do not replay completed
+state changes. HTTP 5xx, timeouts and other post-delivery failures are not
+retried. Kubernetes startup, readiness and liveness probes remain specific to
+each container, including the separate `/health` and
+`/api/v1/streaming/health` endpoints.
+Because the route-targeted policy overrides the Gateway-targeted `main-gw`
+policy, it also carries that policy's compression, connection buffer, DNS,
+HTTP/2, WebSocket upgrade, TCP keepalive, connection idle, maximum connection
+duration, and TCP connect timeout settings. The HTTPRoute's 15-second backend
+and 30-second request timeouts for web requests remain in effect; streaming
+continues to disable both route timeouts.
 The web, Sidekiq and migration workloads use the
-[Glitch-soc Mastodon](https://github.com/glitch-soc/mastodon) 4.7.4 image pinned
+[Glitch-soc Mastodon](https://github.com/glitch-soc/mastodon) 5.0.0 image pinned
 to an immutable GHCR manifest digest. Streaming uses Mastodon’s separate
-`mastodon-streaming` 4.7.3 image, also pinned to its immutable digest; the
+`mastodon-streaming` 5.0.0 image, also pinned to its immutable digest; the
 official container documentation uses that image for the streaming process.
+The [Mastodon 5.0.0 release](https://github.com/mastodon/mastodon/releases/tag/v5.0.0)
+introduces a redesigned web interface and fixes an LD-Signature verification
+bypass. It requires database migrations, streaming server restart and asset
+recompilation. The pinned container image includes the compiled assets. The
+chart runs pre-deployment migrations with
+`SKIP_POST_DEPLOYMENT_MIGRATIONS=true` at sync wave `10`, rolls out web,
+streaming and Sidekiq at wave `20`, then runs post-deployment migrations at
+wave `30`. This matches the 4.7-to-5.0 upgrade path; back up PostgreSQL before
+reconciling the new image.
 
 When `bluesky.enabled` is true, this chart also deploys the official
 [Bluesky Personal Data Server](https://github.com/bluesky-social/pds), using
@@ -43,7 +74,7 @@ lacks Redis TLS support, it connects to a pod-local `redis://` socket and the
 Tranquil runs with two replicas because PostgreSQL stores repository state, S3 stores blobs, and
 Valkey shares cache/rate-limit state. The experimental local `tranquil-store`
 backend remains unused.
-Each replica uses a bounded SQLx PostgreSQL pool with 20 maximum connections,
+Each replica uses a bounded SQLx PostgreSQL pool with 10 maximum connections,
 2 minimum idle connections, and a 10-second acquisition timeout by default;
 these are configurable under `tranquil.psql`. Tranquil v0.8.0 has one pool for
 reads, writes, and migrations and does not expose a separate read-only pool, so
@@ -73,6 +104,18 @@ production ApplicationSet keeps the live deployment Mastodon-only until its
 value layer explicitly enables and configures the PDS. PeerTube and Lemmy are
 not yet rendered by this chart.
 
+The Mastodon web route uses a 30-second overall request timeout and a 15-second
+per-backend timeout, configurable through `mastodon.gateway`. These explicit
+Gateway API timeouts bound stalled web requests while allowing the backend
+request to expire first. The `/api/v1/streaming` rule keeps both timeouts at
+`0s` because streaming connections are intentionally long-lived. No Gateway
+retry policy is configured for HTTP 5xx responses, timeouts or other failures
+that might happen after a request was processed. The route BackendTrafficPolicy
+retries only connection failures, resets before request delivery and refused
+HTTP/2 streams. See the Gateway API
+[HTTPRoute timeout](https://gateway-api.sigs.k8s.io/reference/api-types/httproute/)
+and [retry](https://gateway-api.sigs.k8s.io/geps/gep-1731/) specifications.
+
 ## Ownership and activation
 
 The active owner is the [Fediverse ApplicationSet](https://slop.writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Business/Social/Fediverse.yaml)
@@ -96,8 +139,9 @@ the `User` claim creates the `mastodon_production` database and
 namespace-local Secrets.
 
 The chart renders the following application resources in `core-prod`: web,
-streaming and Sidekiq Deployments; a migration Job and one-shot VAPID/encryption
-bootstrap Job; the web and streaming Services; public `HTTPRoute` resources;
+streaming and Sidekiq Deployments; pre- and post-deployment migration Jobs and
+a one-shot VAPID/encryption bootstrap Job; the web and streaming Services;
+public `HTTPRoute` resources;
 the
 `mylogin.space/v1alpha1` `User`; an Authentik Crossplane `Workspace`; External
 Secrets, PushSecrets and a Password generator; and the VAPID ServiceAccount,
@@ -147,6 +191,9 @@ The `User` claim writes PostgreSQL `username` and `password` to
 written to `mastodon.user.s3CredentialsSecretName` as `AccessKey` and
 `SecretAccessKey`. Do not copy those values into Git or logs.
 Mastodon derives `SMTP_FROM_ADDRESS` as `<mastodon.user.username>@mail.mylogin.space`.
+Its post limit is set to 5,000 characters through the Glitch-soc
+`MAX_TOOT_CHARS` setting, which is consumed by the pinned
+[status length validator](https://github.com/glitch-soc/mastodon/blob/v5.0.0/app/validators/status_length_validator.rb).
 It uses Authentik's OIDC `preferred_username` claim as the external
 identity key, while email and profile data come from the `email` and `profile`
 scopes. It reuses the User claim's LDAP username and password for SMTP
@@ -158,8 +205,10 @@ are used by both PDS instances.
 pass through transaction pooling; Mastodon documents that prepared statements
 are incompatible with that mode.
 
-The chart sets Mastodon `DB_POOL` to `mastodon.psql.poolSize` (20 by default)
-for each web, streaming and Sidekiq process. This limits application-side
+The chart sets Mastodon `DB_POOL` to `mastodon.psql.poolSize` (10 by default)
+for each web, streaming and Sidekiq process. Puma runs 2 worker processes with
+2 threads each, and Sidekiq runs with 2 threads; these limits are configurable
+under `mastodon.concurrency`. This limits application-side
 connection fan-out while the site-local `psql-local...` endpoint supplies the
 shared transaction-pooling layer. The value must be sized with the number of
 replicas and the PostgreSQL/PGPool capacity in the owning
@@ -206,17 +255,48 @@ bootstrap ServiceAccount is bound to the namespace Secret Role using the name
 generated by BJW-S Common.
 Argo CD orders platform prerequisites and generators at wave `-10`, runs the
 VAPID bootstrap Sync hook at `-5`, publishes and pulls generated Secrets at
-waves `0` and `5`, runs database initialization at `10`, and starts the web,
-streaming and Sidekiq Deployments at `20`. This ensures the init Job consumes
-the generated runtime Secrets.
+waves `0` and `5`, runs pre-deployment database migrations at `10`, and starts
+the web, streaming and Sidekiq Deployments at `20`. The post-deployment
+migration hook runs at `30` after those workloads become healthy. This ensures
+the migration Jobs consume generated runtime Secrets and lets Mastodon 5.0
+separate pre- and post-deployment migration phases.
 Web, streaming and Sidekiq use `RollingUpdate` with `maxUnavailable: 1` and
-`maxSurge: 1`, with three replicas per workload by default. Their required
-[Kubernetes pod anti-affinity](https://kubernetes.io/docs/concepts/scheduling-eviction/assign-pod-node/#affinity-and-anti-affinity)
-and [topology spread constraints](https://kubernetes.io/docs/concepts/scheduling-eviction/topology-spread-constraints/)
-keep replicas on separate worker nodes and prevent new replicas from increasing
-placement skew. Reduce the replica counts or change `mastodon.scheduling` only
-when the available fleet cannot satisfy those constraints. Web and streaming
-expose HTTP startup/readiness/liveness checks;
+`maxSurge: 1`. Web and streaming autoscale from their own container CPU and
+memory utilization, with three minimum and five maximum replicas; the
+five-replica ceiling matches the current five-node Home1 cluster. Web uses
+preferred pod anti-affinity and a `ScheduleAnyway` topology spread constraint,
+so the scheduler favors spreading replicas across nodes while allowing three
+or more web pods on one node when placement requires it. Streaming retains
+required pod anti-affinity and a `DoNotSchedule` topology spread constraint,
+keeping its replicas on separate worker nodes. Both use the configured
+hostname topology key. Their HPAs target 70% CPU and 75% memory. They can scale
+up by at most two pods per minute and wait ten minutes before scaling down,
+removing at most one pod every five minutes. These limits are configurable in
+the controller autoscaling values in `values.yaml`; if fewer than five
+eligible worker nodes are available, streaming replicas may remain Pending.
+
+Tranquil autoscaling uses the `tranquil` container's CPU and memory, keeps two
+replicas minimum and allows up to four, with the same scale-up and scale-down
+behavior. Tranquil's SQLx pool can open up to ten connections per replica, so
+four replicas can use up to 40 application connections through the shared
+PostgreSQL pooler.
+
+The current resource starting points are 250m CPU/1Gi memory requested and
+1 CPU/2Gi limited for web; 100m/128Mi requested and 1 CPU/512Mi limited for
+streaming; 100m CPU/1Gi memory requested and 4Gi memory limited for Sidekiq;
+and 100m/128Mi requested and 500m/512Mi limited for Tranquil. Tranquil's socat
+sidecar requests 10m/32Mi and is limited to 100m/64Mi. Sidekiq stays at three
+replicas because CPU and memory do not measure queue backlog; queue-depth
+autoscaling needs a queue metric. Its two worker threads and Mastodon's two Puma
+workers with two threads each remain appropriate for the currently observed
+low CPU usage. The SQLite-backed Bluesky PDS remains one replica and is not
+autoscaled.
+
+Mastodon `DB_POOL=10` is a per-process pool. With two Puma workers and five web
+pods, web alone can open up to 100 database connections; streaming and Sidekiq
+add their own pools. Watch PostgreSQL/PGPool connection use as HPA scales. See
+Mastodon's [scaling guidance](https://docs.joinmastodon.org/admin/scaling/).
+Web and streaming expose HTTP startup/readiness/liveness checks;
 the streaming Service port advertises `appProtocol: kubernetes.io/ws` so the
 Envoy Gateway preserves websocket upgrades.
 Sidekiq uses a process-existence startup/readiness/liveness check modeled on
@@ -225,8 +305,10 @@ Mastodon’s container deployment guidance.
 ## Monitoring
 
 Monitoring is enabled by default. Mastodon streaming exposes its native
-Prometheus endpoint at `/metrics` on port `4000`; web and Sidekiq use Mastodon’s
-bundled Ruby exporter on port `9394` with in-process collection. The chart emits
+Prometheus endpoint at `/metrics` on port `4000`. Each web and Sidekiq Pod runs
+Mastodon's bundled Ruby `prometheus_exporter` in a sidecar on port `9394`; the
+app process sends metrics to that pod-local exporter over loopback. These
+sidecars use the same digest-pinned Mastodon image as the app. The chart emits
 standard Prometheus Operator `ServiceMonitor` resources for web and streaming
 and a `PodMonitor` for Sidekiq through the pinned
 [BJW-S Common library chart](https://bjw-s-labs.github.io/helm-charts/docs/common-library/).
@@ -235,10 +317,31 @@ include these monitors in `core-prod`.
 
 Detailed web-request and Sidekiq-job metrics are disabled by default to limit
 cardinality; enable `monitoring.webDetailedMetrics` or
-`monitoring.sidekiqDetailedMetrics` only after checking scrape volume. The web
-exporter is in-process, so do not configure multiple Puma worker processes
-without first moving web metrics to a separate exporter design; Mastodon does
-not support multiple in-process exporters binding the same port.
+`monitoring.sidekiqDetailedMetrics` only after checking scrape volume. Separate
+per-Pod exporters allow Puma's default multiple worker processes to send metrics
+to one collector without competing to bind the same port. See Mastodon's
+[Prometheus configuration](https://github.com/mastodon/documentation/blob/main/content/en/admin/config.md#prometheus)
+and the upstream [Ruby Prometheus exporter](https://github.com/discourse/prometheus_exporter).
+Mastodon web and Sidekiq also export OpenTelemetry traces to the site-local
+`core-collectors-alloy-otlp` Service on OTLP/HTTP port `4318`. They use the
+`http/protobuf` protocol, `tracecontext,baggage` propagation, and the same
+10-percent parent-based trace sampling configured by the observability stack.
+Glitch-soc initializes its [Ruby instrumentation and service names](https://github.com/glitch-soc/mastodon/blob/v5.0.0/config/initializers/opentelemetry.rb)
+when `OTEL_EXPORTER_OTLP_ENDPOINT` is present. The endpoint uses the
+ApplicationSet-injected cluster domain; central Alloy enriches and forwards
+the traces to Tempo. See the Backplane [Collectors ApplicationSet](https://slop.writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Observability/Collectors.yaml)
+and [Collectors stack](https://slop.writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Observability/Collectors/README.md).
+The stack publishes the upstream Grafana [Mastodon Puma Stats dashboard](https://grafana.com/grafana/dashboards/23723-mastodon-puma-stats/)
+and [Mastodon Sidekiq Stats dashboard](https://grafana.com/grafana/dashboards/23724-mastodon-sidekiq-stats/)
+in a ConfigMap labeled `grafana_dashboard: 'true'`, which the repository
+dashboard syncer discovers and imports from Grafana's revision-pinned JSON
+endpoints ([Puma revision 1](https://grafana.com/api/dashboards/23723/revisions/1/download),
+[Sidekiq revision 1](https://grafana.com/api/dashboards/23724/revisions/1/download)).
+These dashboards use Mastodon's bundled Ruby `prometheus_exporter` metric
+families. Puma per-controller panels require
+`monitoring.webDetailedMetrics: true`; Sidekiq per-job panels require
+`monitoring.sidekiqDetailedMetrics: true`. Both options remain disabled by
+default because they increase metric cardinality and collection overhead.
 
 The Authentik [Terraform provider](https://registry.terraform.io/providers/goauthentik/authentik/latest/docs)
 is reconciled by a Crossplane `tf.upbound.io/v1beta1` `Workspace`. It creates a
@@ -247,6 +350,11 @@ bindings. The generated client values are consumed from the Workspace
 connection Secret. `OMNIAUTH_ONLY` is enabled by default, so membership in the
 Authentik access group is the login path; add users to that group deliberately.
 The callback is `https://<domain>/auth/auth/openid_connect/callback`.
+The chart mounts a small Rails initializer into the web, Sidekiq and migration
+containers that sets `OmniAuth.config.full_host` to the configured public
+Mastodon URL. This keeps OmniAuth callback URL generation independent of
+request `Host` and `X-Forwarded-Host` headers, as recommended by the
+[OmniAuth host configuration](https://github.com/omniauth/omniauth/blob/master/lib/omniauth/strategy/hosts.rb).
 
 Mastodon’s public federation and API paths must remain reachable without an
 Authentik gateway policy. The application itself enforces OIDC login. If
@@ -301,11 +409,12 @@ path and writes its result to `mastodon-s3-user-generated`. That Secret is a
 diagnostic comparison only; Mastodon continues using the service-account
 credentials in `mastodon-s3-user`.
 
-The migration Job must complete before web/streaming/Sidekiq is considered
-healthy. Database migrations can be irreversible across releases: back up the
-PostgreSQL database and retain the generated Mastodon Vault record before
-upgrades. The bootstrap Job is intentionally idempotent: it exits when the
-VAPID bootstrap Secret already exists, preserving VAPID and Active Record
+The pre-deployment migration Job must complete before the web, streaming and
+Sidekiq workloads update; the post-deployment migration Job runs after those
+workloads become healthy. Database migrations can be irreversible across
+releases: back up the PostgreSQL database and retain the generated Mastodon
+Vault record before upgrades. The bootstrap Job is intentionally idempotent: it
+exits when the VAPID bootstrap Secret already exists, preserving VAPID and Active Record
 encryption keys. Never delete or regenerate that Secret or its Vault record for
 an existing database. Follow Mastodon’s
 [backup](https://docs.joinmastodon.org/admin/backups/) and
