@@ -8,6 +8,8 @@ import (
 	"net/url"
 	"strings"
 	"time"
+
+	"gorm.io/gorm/clause"
 )
 
 const flowrouteSendURL = "https://api.flowroute.com/v2.2/messages"
@@ -124,7 +126,12 @@ func (s *server) sendMessage(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, err.Error(), 502)
 		return
 	}
-	_, err = s.pool.Exec(r.Context(), `INSERT INTO public.flowroute_inbound_messages (message_id,sender,recipient,body,direction,is_mms,received_at,provider_id) VALUES ($1,$2,$3,$4,'outbound',$5,$6,$7) ON CONFLICT (message_id) DO NOTHING`, id, from, to, input.Body, len(mediaURLs) > 0, time.Now().UTC(), provider.ID)
+	message := smsRecord{ID: id, Sender: from, Recipient: to, Body: &input.Body, Direction: "outbound", IsMMS: len(mediaURLs) > 0, ReceivedAt: time.Now().UTC(), ProviderID: provider.ID}
+	if s.writeORM != nil {
+		err = s.writeORM.WithContext(r.Context()).Clauses(clause.OnConflict{DoNothing: true}).Create(&message).Error
+	} else {
+		_, err = s.pool.Exec(r.Context(), `INSERT INTO public.flowroute_inbound_messages (message_id,sender,recipient,body,direction,is_mms,received_at,provider_id) VALUES ($1,$2,$3,$4,'outbound',$5,$6,$7) ON CONFLICT (message_id) DO NOTHING`, id, from, to, input.Body, len(mediaURLs) > 0, message.ReceivedAt, provider.ID)
+	}
 	if err != nil {
 		s.logger.Error("sent SMS could not be stored", "message_id", id, "user", identity, "from", from)
 		w.Header().Set("Content-Type", "application/json")

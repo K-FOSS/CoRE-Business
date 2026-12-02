@@ -619,6 +619,9 @@ default, provided each PBX's CDR writer is enabled. This only adds read-side
 references to the Admin Deployment; it does not change either PBX's CDR
 configuration, credentials, or writes. Admin marks its PostgreSQL sessions
 read-only and queries at most 50 recent rows from each existing `cdr` table.
+The Asterisk and FreeSWITCH CDR writers, optional Asterisk voicemail ODBC
+connection, Kamailio registrar and schema migration, Admin PostgreSQL clients,
+and Flowroute SMS clients allow up to 60 seconds to establish connections.
 Set `avoipAdmin.telephony.asterisk.cdrConnectionSecret` or
 `avoipAdmin.telephony.freeswitch.cdrConnectionSecret` to override either
 reference with a database-enforced read-only connection. The PBX roles retain
@@ -646,6 +649,13 @@ checks Authentik number entitlements for reads and sends, and YVR's public
 send keys from an ExternalSecret backed by the existing SMS Vault record.
 The database startup connection and ping timeout is configurable through
 `flowrouteSMS.databaseConnectTimeoutSeconds` and defaults to 60 seconds.
+The current worktree adds a site-local standby read pool for inbox messages,
+with writes continuing through the site's PGPool connection. It also adds
+GraphQL/GORM message reads and incremental browser caching; the Admin browser
+sends one catalog record per GraphQL mutation. The pinned SMS image digests
+predate this source change, and other AVoIP endpoints still use their existing
+HTTP and direct PostgreSQL paths. See the [SMS operations guide](docs/FLOWROUTE-SMS.md#validation-and-rollout)
+for the build and rollout boundary.
 Twilio provider accounts can also send MMS from the inbox using uploaded image
 files. Files are stored in the site-local S3 bucket and exposed to Twilio only
 through short-lived signed media-proxy URLs. Signed inbound Twilio MMS

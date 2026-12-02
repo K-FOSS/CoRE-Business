@@ -73,21 +73,31 @@ func (s *server) visibleNumbers(r *http.Request) ([]string, error) {
 	if !s.isAdmin(r) {
 		return s.allowedNumbers(r), nil
 	}
-	rows, err := s.pool.Query(r.Context(), `SELECT DISTINCT CASE WHEN direction='outbound' THEN sender ELSE recipient END FROM public.flowroute_inbound_messages`)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
 	values := s.allowedNumbers(r)
-	for rows.Next() {
-		var n string
-		if err = rows.Scan(&n); err != nil {
+	if s.readORM != nil {
+		var stored []struct{ Number string }
+		if err := s.readORM.WithContext(r.Context()).Model(&smsRecord{}).Select("DISTINCT CASE WHEN direction = 'outbound' THEN sender ELSE recipient END AS number").Scan(&stored).Error; err != nil {
 			return nil, err
 		}
-		values = append(values, n)
-	}
-	if err = rows.Err(); err != nil {
-		return nil, err
+		for _, row := range stored {
+			values = append(values, row.Number)
+		}
+	} else {
+		rows, err := s.reader().Query(r.Context(), `SELECT DISTINCT CASE WHEN direction='outbound' THEN sender ELSE recipient END FROM public.flowroute_inbound_messages`)
+		if err != nil {
+			return nil, err
+		}
+		defer rows.Close()
+		for rows.Next() {
+			var n string
+			if err = rows.Scan(&n); err != nil {
+				return nil, err
+			}
+			values = append(values, n)
+		}
+		if err = rows.Err(); err != nil {
+			return nil, err
+		}
 	}
 	providers, err := s.providers(r.Context())
 	if err != nil {

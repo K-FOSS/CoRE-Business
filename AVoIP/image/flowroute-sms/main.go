@@ -26,6 +26,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	_ "github.com/jackc/pgx/v5/stdlib"
+	"gorm.io/gorm"
 )
 
 //go:embed web/*
@@ -125,20 +126,24 @@ CREATE INDEX IF NOT EXISTS flowroute_inbound_media_message_idx
 `
 
 type server struct {
-	routingMu       sync.RWMutex
-	routingState    *sipCatalog
-	routingDeadline time.Time
-	pool            *pgxpool.Pool
-	token           []byte
-	logger          *slog.Logger
-	mediaClient     *http.Client
-	mediaStore      *mediaStore
-	sendKey         string
-	sendSecret      string
-	sendClient      *http.Client
-	promptClient    *http.Client
-	sendMu          sync.Mutex
-	lastSend        map[string]time.Time
+	routingMu        sync.RWMutex
+	routingState     *sipCatalog
+	routingDeadline  time.Time
+	pool             *pgxpool.Pool
+	readPool         *pgxpool.Pool
+	readORM          *gorm.DB
+	writeORM         *gorm.DB
+	checkInboxSchema bool
+	token            []byte
+	logger           *slog.Logger
+	mediaClient      *http.Client
+	mediaStore       *mediaStore
+	sendKey          string
+	sendSecret       string
+	sendClient       *http.Client
+	promptClient     *http.Client
+	sendMu           sync.Mutex
+	lastSend         map[string]time.Time
 }
 
 type mediaFetchError struct {
@@ -239,11 +244,39 @@ func run(logger *slog.Logger) error {
 		return fmt.Errorf("create PostgreSQL pool: %w", err)
 	}
 	defer pool.Close()
+	readPool := pool
+	if mode == "api" {
+		readHost := strings.TrimSpace(os.Getenv("DATABASE_READ_HOST"))
+		if readHost != "" {
+			readConfig, err := pgxpool.ParseConfig(databaseURL)
+			if err != nil {
+				return fmt.Errorf("parse PostgreSQL reader configuration: %w", err)
+			}
+			readConfig.ConnConfig.Host = readHost
+			readConfig.MaxConns = 5
+			readConfig.MinConns = 0
+			readConfig.MaxConnLifetime = 30 * time.Minute
+			readConfig.MaxConnIdleTime = 5 * time.Minute
+			readConfig.ConnConfig.ConnectTimeout = connectTimeout
+			readPool, err = pgxpool.NewWithConfig(ctx, readConfig)
+			if err != nil {
+				return fmt.Errorf("create PostgreSQL reader pool: %w", err)
+			}
+			defer readPool.Close()
+		}
+	}
 
+	pingPool := pool
+	if mode == "api" {
+		pingPool = readPool
+	}
 	pingCtx, cancel := context.WithTimeout(ctx, connectTimeout)
 	defer cancel()
-	if err := pool.Ping(pingCtx); err != nil {
-		return fmt.Errorf("connect to PostgreSQL: %w", err)
+	if err := pingPool.Ping(pingCtx); err != nil {
+		if mode != "api" {
+			return fmt.Errorf("connect to PostgreSQL: %w", err)
+		}
+		return fmt.Errorf("connect to PostgreSQL reader: %w", err)
 	}
 	if _, err := configuredProviders(); err != nil {
 		return err
@@ -251,26 +284,33 @@ func run(logger *slog.Logger) error {
 	if _, err := loadConfiguredCatalog(); err != nil {
 		return err
 	}
-	initTx, err := pool.Begin(pingCtx)
-	if err != nil {
-		return errors.New("schema initialization unavailable")
-	}
-	defer initTx.Rollback(ctx)
-	if _, err = initTx.Exec(pingCtx, `SELECT pg_advisory_xact_lock(hashtext('avoip_sms_schema'))`); err == nil {
-		_, err = initTx.Exec(pingCtx, createMessagesTable+";"+adminSchema+";"+createMessagesIndex+";"+createMediaIndex)
-	}
-	if err == nil {
-		err = initTx.Commit(pingCtx)
-	}
-	if err != nil {
-		return errors.New("schema initialization failed")
+	if mode != "api" {
+		initTx, err := pool.Begin(pingCtx)
+		if err != nil {
+			return errors.New("schema initialization unavailable")
+		}
+		defer initTx.Rollback(ctx)
+		if _, err = initTx.Exec(pingCtx, `SELECT pg_advisory_xact_lock(hashtext('avoip_sms_schema'))`); err == nil {
+			_, err = initTx.Exec(pingCtx, createMessagesTable+";"+adminSchema+";"+createMessagesIndex+";"+createMediaIndex)
+		}
+		if err == nil {
+			err = initTx.Commit(pingCtx)
+		}
+		if err != nil {
+			return errors.New("schema initialization failed")
+		}
 	}
 
 	store, err := newOptionalMediaStore(ctx)
 	if err != nil {
 		return err
 	}
-	app := &server{pool: pool, mediaStore: store, token: []byte(callbackToken), logger: logger, mediaClient: &http.Client{Timeout: 15 * time.Second, CheckRedirect: func(_ *http.Request, _ []*http.Request) error { return http.ErrUseLastResponse }}, sendClient: &http.Client{Timeout: 15 * time.Second, CheckRedirect: func(_ *http.Request, _ []*http.Request) error { return http.ErrUseLastResponse }}, promptClient: &http.Client{Timeout: 15 * time.Second, CheckRedirect: func(_ *http.Request, _ []*http.Request) error { return http.ErrUseLastResponse }}, sendKey: os.Getenv("FLOWROUTE_SMS_ACCESS_KEY"), sendSecret: os.Getenv("FLOWROUTE_SMS_SECRET_KEY"), lastSend: make(map[string]time.Time)}
+	app := &server{pool: pool, readPool: readPool, checkInboxSchema: mode == "api", mediaStore: store, token: []byte(callbackToken), logger: logger, mediaClient: &http.Client{Timeout: 15 * time.Second, CheckRedirect: func(_ *http.Request, _ []*http.Request) error { return http.ErrUseLastResponse }}, sendClient: &http.Client{Timeout: 15 * time.Second, CheckRedirect: func(_ *http.Request, _ []*http.Request) error { return http.ErrUseLastResponse }}, promptClient: &http.Client{Timeout: 15 * time.Second, CheckRedirect: func(_ *http.Request, _ []*http.Request) error { return http.ErrUseLastResponse }}, sendKey: os.Getenv("FLOWROUTE_SMS_ACCESS_KEY"), sendSecret: os.Getenv("FLOWROUTE_SMS_SECRET_KEY"), lastSend: make(map[string]time.Time)}
+	closeORM, err := app.initializeORM()
+	if err != nil {
+		return fmt.Errorf("initialize SMS ORM: %w", err)
+	}
+	defer closeORM()
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", app.health)
 	mux.HandleFunc("GET /readyz", app.ready)
@@ -281,6 +321,11 @@ func run(logger *slog.Logger) error {
 		mux.HandleFunc("POST /providers/{id}/inbound", app.receiveProvider)
 	}
 	if mode == "api" {
+		graphqlHandler, err := app.graphqlHandler(false)
+		if err != nil {
+			return fmt.Errorf("initialize SMS GraphQL: %w", err)
+		}
+		mux.Handle("POST /graphql", graphqlHandler)
 		mux.HandleFunc("GET /api/messages", app.listMessages)
 		mux.HandleFunc("GET /api/numbers", app.listNumbers)
 		mux.HandleFunc("POST /api/messages", app.sendMessage)
@@ -305,6 +350,11 @@ func run(logger *slog.Logger) error {
 		mux.HandleFunc("POST /api/telephony/debug/freeswitch", app.freeSwitchDebug)
 	}
 	if mode == "admin" {
+		graphqlHandler, err := app.graphqlHandler(true)
+		if err != nil {
+			return fmt.Errorf("initialize Admin GraphQL: %w", err)
+		}
+		mux.Handle("POST /graphql", graphqlHandler)
 		go app.refreshCatalog(ctx)
 		go app.bridgedCallWorker(ctx)
 		internalMux := http.NewServeMux()
@@ -437,6 +487,13 @@ func (s *server) health(w http.ResponseWriter, _ *http.Request) {
 	w.WriteHeader(http.StatusOK)
 }
 
+func (s *server) reader() *pgxpool.Pool {
+	if s.readPool != nil {
+		return s.readPool
+	}
+	return s.pool
+}
+
 func (s *server) mediaReady(w http.ResponseWriter, _ *http.Request) {
 	if s.mediaStore == nil {
 		http.Error(w, "not ready", http.StatusServiceUnavailable)
@@ -448,9 +505,17 @@ func (s *server) mediaReady(w http.ResponseWriter, _ *http.Request) {
 func (s *server) ready(w http.ResponseWriter, r *http.Request) {
 	ctx, cancel := context.WithTimeout(r.Context(), 2*time.Second)
 	defer cancel()
-	if err := s.pool.Ping(ctx); err != nil {
+	pool := s.reader()
+	if err := pool.Ping(ctx); err != nil {
 		http.Error(w, "not ready", http.StatusServiceUnavailable)
 		return
+	}
+	if s.checkInboxSchema {
+		var available bool
+		if err := pool.QueryRow(ctx, `SELECT to_regclass('public.flowroute_inbound_messages') IS NOT NULL AND to_regclass('public.flowroute_inbound_media') IS NOT NULL AND to_regclass('public.sms_outbound_media') IS NOT NULL AND to_regclass('public.sms_providers') IS NOT NULL`).Scan(&available); err != nil || !available {
+			http.Error(w, "not ready", http.StatusServiceUnavailable)
+			return
+		}
 	}
 	w.WriteHeader(http.StatusOK)
 }
@@ -846,7 +911,7 @@ func (s *server) inbox(w http.ResponseWriter, r *http.Request) {
 
 func (s *server) asset(w http.ResponseWriter, r *http.Request) {
 	name := r.PathValue("name")
-	if name != "admin.js" && name != "esims.js" && name != "app.css" && name != "telephony.css" && name != "ivr.css" && name != "app.js" && name != "attachments.js" && name != "bridged-calls.js" && name != "Roboto-Regular.ttf" && name != "Roboto-Medium.ttf" && name != "Roboto-Bold.ttf" {
+	if name != "admin.js" && name != "esims.js" && name != "app.css" && name != "telephony.css" && name != "ivr.css" && name != "app.js" && name != "graphql-client.js" && name != "attachments.js" && name != "bridged-calls.js" && name != "Roboto-Regular.ttf" && name != "Roboto-Medium.ttf" && name != "Roboto-Bold.ttf" {
 		http.NotFound(w, r)
 		return
 	}
@@ -932,7 +997,7 @@ func (s *server) listMessages(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	rows, err := s.pool.Query(r.Context(), `SELECT message_id,sender,recipient,body,received_at,is_mms,direction FROM public.flowroute_inbound_messages WHERE ((direction='inbound' AND recipient = ANY($1)) OR (direction='outbound' AND sender = ANY($1))) AND ($2::timestamptz IS NULL OR (received_at, message_id) < ($2::timestamptz, $3)) ORDER BY received_at DESC, message_id DESC LIMIT 200`, numbers, nullableTime(before), r.URL.Query().Get("before_id"))
+	rows, err := s.reader().Query(r.Context(), `SELECT message_id,sender,recipient,body,received_at,is_mms,direction FROM public.flowroute_inbound_messages WHERE ((direction='inbound' AND recipient = ANY($1)) OR (direction='outbound' AND sender = ANY($1))) AND ($2::timestamptz IS NULL OR (received_at, message_id) < ($2::timestamptz, $3)) ORDER BY received_at DESC, message_id DESC LIMIT 200`, numbers, nullableTime(before), r.URL.Query().Get("before_id"))
 	if err != nil {
 		s.logger.Warn("inbox message list failed", "failure_stage", "query_messages", "response_status", http.StatusServiceUnavailable)
 		http.Error(w, "database unavailable", http.StatusServiceUnavailable)
@@ -983,7 +1048,7 @@ func (s *server) listMessages(w http.ResponseWriter, r *http.Request) {
 		messageIDs = append(messageIDs, result[i].ID)
 	}
 	if len(messageIDs) > 0 {
-		mediaRows, err := s.pool.Query(r.Context(), `SELECT message_id,media_id,file_name,mime_type FROM public.flowroute_inbound_media WHERE message_id=ANY($1) UNION ALL SELECT message_id,id,file_name,mime_type FROM public.sms_outbound_media WHERE message_id=ANY($1) ORDER BY media_id`, messageIDs)
+		mediaRows, err := s.reader().Query(r.Context(), `SELECT message_id,media_id,file_name,mime_type FROM public.flowroute_inbound_media WHERE message_id=ANY($1) UNION ALL SELECT message_id,id,file_name,mime_type FROM public.sms_outbound_media WHERE message_id=ANY($1) ORDER BY media_id`, messageIDs)
 		if err != nil {
 			s.logger.Warn("inbox message list failed", "failure_stage", "query_media_metadata", "message_count", len(messageIDs), "response_status", http.StatusInternalServerError)
 			http.Error(w, "database error", http.StatusInternalServerError)
@@ -1030,7 +1095,7 @@ func (s *server) getMedia(w http.ResponseWriter, r *http.Request) {
 	}
 	var mimeType, fileName, objectKey string
 	var content []byte
-	err := s.pool.QueryRow(r.Context(), `SELECT mime_type,file_name,object_key,content FROM (
+	err := s.reader().QueryRow(r.Context(), `SELECT mime_type,file_name,object_key,content FROM (
 SELECT m.media_id,m.mime_type,m.file_name,COALESCE(m.object_key,'') AS object_key,m.content,msg.direction,msg.sender,msg.recipient
 FROM public.flowroute_inbound_media m JOIN public.flowroute_inbound_messages msg USING(message_id)
 UNION ALL

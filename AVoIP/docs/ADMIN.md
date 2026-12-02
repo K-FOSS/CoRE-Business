@@ -2,8 +2,8 @@
 
 Implementation source is in this repository. Runtime activation is separate:
 `avoipAdmin.enabled` creates administration resources on telephony sites;
-`avoipAdmin.routing.enabled` independently opts into managed SIP routing. Existing
-When managed SIP routing is enabled, inbound DIDs must exist in the Admin
+`avoipAdmin.routing.enabled` independently opts into managed SIP routing. When
+managed SIP routing is enabled, inbound DIDs must exist in the Admin
 catalog. Missing or expired snapshots and unknown DIDs fail closed.
 Do not enable routing merely to obtain the management interface.
 
@@ -64,7 +64,9 @@ PostgreSQL grants must be ready before admin pods can become ready.
 | `avoipAdmin.upstreams` | Provision additional FreeSWITCH gateways with Vault-backed credentials or `authentication: 'ip-acl'`; registration is explicitly enabled per gateway |
 | `avoipAdmin.sites` | Optional site-target overrides; normally derived from local FreeSWITCH and existing authenticated inter-site carrier peers |
 | `avoipAdmin.routing.upstreamCIDRs` | Explicit network egress approval for additional carrier TLS destinations; an admin catalog edit cannot widen Kubernetes network policy |
-| `GET/PUT /api/sip` | Read/replace catalog, admin-only with version conflict detection |
+| `GET /api/sip` | Read catalog; the admin browser currently reloads the full catalog after edits |
+| `POST /graphql` `updateCatalogRecord` | Admin browser sends one catalog record at a time with the expected catalog version; the server validates the complete resulting catalog and records an audit event in the same transaction |
+| `PUT /api/sip` | Legacy full-catalog replacement endpoint with version conflict detection |
 | `GET /api/ivr/media` | Admin-authenticated proxy to the site's shared audio-library WAV index; does not disclose the internal service address |
 | `POST /api/routing/preview` | Admin-only outbound policy preview using the current extension, destination, caller ID, site and provider catalog |
 | `POST /api/routing/inbound-preview` | Admin-only inbound DID preview using the current DID, provider assignment, optional source IP, site and catalog revision |
@@ -94,6 +96,9 @@ existing database grants, so deployments requiring database-enforced
 read-only credentials should provide the dedicated-reader overrides. The
 Admin's own catalog database identity is not a CDR reader. The AMI and FreeSWITCH Event
 Socket adapters use the retained generated `avoipAdmin.telephony.managementSecret`.
+The Admin catalog connection and its optional direct read-only PostgreSQL
+connections to PBX CDR and Kamailio registrar databases use a 60-second
+connection timeout.
 The chart publishes that password to Vault, writes the Asterisk AMI user file
 at container startup, and binds both management interfaces only to private
 ClusterIP Services. NetworkPolicy permits the Admin workload to reach those

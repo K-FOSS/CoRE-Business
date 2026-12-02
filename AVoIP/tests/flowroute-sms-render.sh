@@ -6,6 +6,7 @@ tmp_dir=$(mktemp -d)
 trap 'rm -rf "$tmp_dir"' EXIT
 
 helm template flowroute-check "$repo_root/AVoIP" --namespace core-prod \
+  --set freeswitch.enabled=false \
   --set flowrouteSMS.enabled=false >"$tmp_dir/disabled.yaml"
 if grep -Eq 'name: flowroute-check-avoip-flowroute-sms' "$tmp_dir/disabled.yaml"; then
   echo 'Disabling Flowroute SMS must omit its resources' >&2
@@ -45,6 +46,9 @@ for expected in \
   }
 done
 
+yq -e 'select(.kind == "Deployment" and (.metadata.name | endswith("flowroute-sms-api"))) | .spec.template.spec.containers[].env[] | select(.name == "DATABASE_READ_HOST") | .value == "psql-main-repl.core-prod.svc.cluster.local"' "$tmp_dir/enabled.yaml" >/dev/null
+yq -e 'select(.kind == "HTTPRoute" and (.metadata.name | endswith("sms-inbox"))) | [.spec.rules[].matches[]?.path.value] | any(. == "/graphql")' "$tmp_dir/enabled.yaml" >/dev/null
+
 dns_rows="$(yq -r 'select(.kind == "Deployment" and (.metadata.name | contains("flowroute-sms"))) | [.metadata.name, ([.spec.template.spec.dnsConfig.options[]? | select(.name == "ndots") | .value] | join(","))] | @tsv' "$tmp_dir/enabled.yaml")"
 [[ -n "$dns_rows" ]] || { echo 'No Flowroute SMS deployment was rendered for DNS validation' >&2; exit 1; }
 while IFS=$'\t' read -r name ndots; do
@@ -71,6 +75,7 @@ if helm template flowroute-invalid "$repo_root/AVoIP" --namespace core-prod \
   --set cluster.name=core-dc1-talos-prod \
   --set datacenter=dc1 \
   --set region=yxl \
+  --set freeswitch.enabled=false \
   --set flowrouteSMS.enabled=true \
   --set flowrouteSMS.image.repository=forge.example/core/flowroute-sms \
   --set flowrouteSMS.image.digest=sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa \
@@ -97,6 +102,7 @@ helm template flowroute-yxl "$repo_root/AVoIP" --namespace core-prod \
   --set flowrouteSMS.legacyFlowroute.enabled=false \
   >"$tmp_dir/yxl.yaml"
 yq -e 'select(.kind == "User" and .metadata.name == "core-voice-core-dc1-talos-prod-yxl") | .spec.psql.hostname == "psql.core-dc1-talos-prod.dc1.yxl.mylogin.space" and .spec.psql.crossplane.terraformProvider == "psql" and .spec.psql.crossplane.crossplaneProvider == "psql-main"' "$tmp_dir/yxl.yaml" >/dev/null
+yq -e 'select(.kind == "Deployment" and (.metadata.name | endswith("flowroute-sms-api"))) | .spec.template.spec.containers[].env[] | select(.name == "DATABASE_READ_HOST") | .value == "psql-main.core-prod.svc.cluster.local"' "$tmp_dir/yxl.yaml" >/dev/null
 yq -e 'select(.kind == "User" and .metadata.name == "core-voice-core-dc1-talos-prod-yxl") | .spec | has("s3") | not' "$tmp_dir/yxl.yaml" >/dev/null
 yq -e 'select(.kind == "HTTPRoute" and (.metadata.name | contains("flowroute-sms-media"))) | .spec.hostnames == ["sms-media-yxl.mylogin.space"]' "$tmp_dir/yxl.yaml" >/dev/null
 yq -e 'select(.kind == "HTTPRoute" and (.metadata.name | contains("flowroute-sms")) and (.metadata.name | contains("media") | not) and (.metadata.name | contains("inbox") | not)) | .spec.hostnames == ["sms-yxl.mylogin.space"]' "$tmp_dir/yxl.yaml" >/dev/null

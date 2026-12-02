@@ -131,6 +131,10 @@ controllers:
               secretKeyRef:
                 name: '{{ default (printf "%s-core-voice-sms" $fullName) $settings.databaseSecret.name }}'
                 key: '{{ $settings.databaseSecret.key }}'
+          {{- if eq $mode "api" }}
+          - name: 'DATABASE_READ_HOST'
+            value: '{{ default (printf "%s.%s.svc.%s" (ternary "psql-main" "psql-main-repl" (eq $.Values.region "yxl")) $.Release.Namespace (default "cluster.local" $.Values.cluster.domain)) $settings.databaseReadHost }}'
+          {{- end }}
           {{- if or (eq $mode "api") (eq $mode "webhook") }}
           - name: 'DATABASE_CONNECT_TIMEOUT_SECONDS'
             value: '{{ $settings.databaseConnectTimeoutSeconds }}'

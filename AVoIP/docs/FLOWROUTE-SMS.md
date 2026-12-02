@@ -171,12 +171,42 @@ route requirements](https://docs.goauthentik.io/add-secure-apps/providers/proxy/
 and [custom headers](https://docs.goauthentik.io/add-secure-apps/providers/proxy/custom_headers/)
 and [Envoy Gateway external authorization](https://gateway.envoyproxy.io/docs/tasks/security/ext-auth/).
 
-Each deployment has `/healthz`; the API and webhook have PostgreSQL-backed `/readyz`. Each pod uses a
-maximum of five PostgreSQL connections, so two replicas cap this service at ten
-connections. Additional replicas can be added through `flowrouteSMS.replicas`;
+Each deployment has `/healthz`; the API and webhook have PostgreSQL-backed `/readyz`.
+At startup, each database-backed service allows PostgreSQL connection
+establishment and its initial ping up to `DATABASE_CONNECT_TIMEOUT_SECONDS`
+seconds, default 60. Configure `flowrouteSMS.databaseConnectTimeoutSeconds`
+in chart values to set this environment variable. The API pings its reader;
+the webhook and admin ping their writer. The API reads inbox messages, number
+visibility, provider configuration, and media metadata from the site-local PostgreSQL
+standby using the existing User connection credentials. YVR uses the in-cluster
+`psql-main-repl` Service; YXL uses the in-cluster standby leader `psql-main`
+Service because its `psql-main-repl` Service currently has no endpoints. Set
+`flowrouteSMS.databaseReadHost` to override its host. API startup and readiness
+depend on this replica, while writes and the webhook continue to use the
+existing primary/PGPool connection. This keeps stored messages readable during
+a primary outage; the replica can lag recent writes, and sends, deletes, and
+inbound callback persistence still require a writable primary. The API has
+separate pools of up to five connections for reads and writes, so two replicas
+can use up to 20 connections total. Other modes retain a five-connection pool.
+Additional replicas can be added through `flowrouteSMS.replicas`;
 the unique MDR constraint keeps concurrent duplicate deliveries safe. Avoid
 raising the replica count without checking global PostgreSQL connection
 capacity.
+
+The source in this worktree makes the inbox browser request typed message fields
+through `/graphql`. It keeps messages by ID in browser memory and polls a
+five-minute cursor overlap to catch normal standby replay lag without sending
+its message history on each request. Older pages use a cursor. Number access
+is refreshed every minute.
+The API uses [GORM](https://gorm.io/docs/) models for these message and media
+reads, and [graphql-go](https://github.com/graph-gophers/graphql-go) serves the
+typed API. Integration webhooks and binary media uploads retain their dedicated
+HTTP endpoints. The Admin browser now sends one SIP catalog record per GraphQL
+mutation, while retaining its full-catalog read endpoint. The currently pinned
+SMS image digests predate this source change; a new image build and coordinated
+digest update are needed before the GraphQL inbox can be deployed. Other owned
+AVoIP APIs and browser screens
+still use their existing HTTP endpoints and some direct PostgreSQL queries.
 
 Each SMS pod uses `/healthz` for startup and liveness checks. Database-backed
 services use `/readyz` for readiness, so a pod is not sent traffic until its

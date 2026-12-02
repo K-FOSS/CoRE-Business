@@ -185,19 +185,31 @@ func (s *server) providers(ctx context.Context) ([]smsProvider, error) {
 	for _, p := range config {
 		result[p.ID] = p
 	}
-	rows, err := s.pool.Query(ctx, `SELECT configuration,version FROM public.sms_providers ORDER BY id`)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	for rows.Next() {
-		var data []byte
-		var p smsProvider
-		var version int64
-		if err = rows.Scan(&data, &version); err != nil {
+	stored := []providerRecord{}
+	if s.readORM != nil {
+		if err := s.readORM.WithContext(ctx).Order("id").Find(&stored).Error; err != nil {
 			return nil, err
 		}
-		if err = json.Unmarshal(data, &p); err != nil {
+	} else {
+		rows, err := s.reader().Query(ctx, `SELECT id,configuration,version FROM public.sms_providers ORDER BY id`)
+		if err != nil {
+			return nil, err
+		}
+		defer rows.Close()
+		for rows.Next() {
+			var record providerRecord
+			if err := rows.Scan(&record.ID, &record.Configuration, &record.Version); err != nil {
+				return nil, err
+			}
+			stored = append(stored, record)
+		}
+		if err := rows.Err(); err != nil {
+			return nil, err
+		}
+	}
+	for _, record := range stored {
+		var p smsProvider
+		if err = json.Unmarshal(record.Configuration, &p); err != nil {
 			return nil, errors.New("invalid stored provider")
 		}
 		if err = p.validate(); err != nil {
@@ -206,12 +218,9 @@ func (s *server) providers(ctx context.Context) ([]smsProvider, error) {
 		if _, exists := result[p.ID]; exists {
 			continue
 		}
-		p.Version = version
+		p.Version = record.Version
 		p.Source = "admin"
 		result[p.ID] = p
-	}
-	if err = rows.Err(); err != nil {
-		return nil, err
 	}
 	providers := make([]smsProvider, 0, len(result))
 	for _, p := range result {

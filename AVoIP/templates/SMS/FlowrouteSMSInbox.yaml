@@ -206,6 +206,9 @@ spec:
           port: 8080
     - matches:
         - path:
+            type: 'Exact'
+            value: '/graphql'
+        - path:
             type: 'PathPrefix'
             value: '/api/'
         - path:

@@ -256,6 +256,10 @@ flowrouteSMS:
   # PGPool can front the global PostgreSQL database without creating a new
   # database identity. Use a DNS name covered by PGPool's serving certificate.
   databaseHost: ''
+  # Inbox reads use the site-local PostgreSQL standby directly. Empty selects
+  # psql-main-repl in YVR and the standby leader psql-main in YXL; writes use
+  # the User connection URI through the site's PGPool endpoint.
+  databaseReadHost: ''
   # Maximum time to establish and ping a PostgreSQL connection during startup.
   databaseConnectTimeoutSeconds: 60
   legacyFlowroute:
