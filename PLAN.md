@@ -12,7 +12,7 @@ this work did not independently inspect live clusters.
 
 CoRE-Business is the application layer: it implements business and personal
 services, their application-specific configuration, and their integrations
-with platform APIs. [CoRE-Backplane](https://slop.writemy.codes/CoRE/CoRE-Backplane)
+with platform APIs. [CoRE-Backplane](https://writemy.codes/CoRE/CoRE-Backplane)
 owns fleet selection, cluster and site infrastructure, shared data services,
 networking, identity foundations, storage, and deployment reconciliation.
 Neither repository should silently take ownership of the other's layer.
@@ -62,10 +62,10 @@ works.
 
 | Area | Repository evidence and status | Current limit |
 | --- | --- | --- |
-| AI | **Implemented — repository verified.** `AI/` contains OpenWebUI, GPUStack, LocalAI/llama workload templates, Speaches, Wyoming bridge, MCP integrations and Paperclip. The fetched [AI ApplicationSet](https://slop.writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Business/Tools/AI.yaml) targets Home1 and YVR bare-metal infrastructure clusters; [AINode2](https://slop.writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Business/Tools/AINode2.yaml) selects bare-metal infrastructure clusters and injects LocalAI/llama enablement. | Effective per-cluster values, model availability and live service health require cluster verification. AI documentation conflicts with checked-in Speaches tags and traffic weights; see §18. |
-| AVoIP | **Implemented — repository verified; deployment configured.** [AVoIP](AVoIP/README.md) contains Kamailio, RTPEngine, FreeSWITCH, Asterisk and supporting call services. The fetched [AVoIP ApplicationSet](https://slop.writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Business/AVoIP.yaml) enables telephony at DC1/YXL and Home1/YVR and disables Asterisk/FreeSWITCH on the `dc1-k3s-node1` spoke. | The operator reports multi-minute voice calls, internal SIP registration/Home Assistant calling, resolution of the earlier roughly 30-second failure, successful fax images, and an Asterisk delayed callback that plays GG audio. The tracker separately records a Homer-correlated 129-second call and reported Home1 G.711 fax success. These are **Reported working**, not independently verified here; full ACK/BYE acceptance, site failover and active-call survival remain open. |
+| AI | **Implemented — repository verified.** `AI/` contains OpenWebUI, GPUStack, LocalAI/llama workload templates, Speaches, Wyoming bridge, MCP integrations and Paperclip. The fetched [AI ApplicationSet](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Business/Tools/AI.yaml) targets Home1 and YVR bare-metal infrastructure clusters; [AINode2](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Business/Tools/AINode2.yaml) selects bare-metal infrastructure clusters and injects LocalAI/llama enablement. | Effective per-cluster values, model availability and live service health require cluster verification. AI documentation conflicts with checked-in Speaches tags and traffic weights; see §18. |
+| AVoIP | **Implemented — repository verified; deployment configured.** [AVoIP](AVoIP/README.md) contains Kamailio, RTPEngine, FreeSWITCH, Asterisk and supporting call services. The fetched [AVoIP ApplicationSet](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Business/AVoIP.yaml) enables telephony at DC1/YXL and Home1/YVR and disables Asterisk/FreeSWITCH on the `dc1-k3s-node1` spoke. | The operator reports multi-minute voice calls, internal SIP registration/Home Assistant calling, resolution of the earlier roughly 30-second failure, successful fax images, and an Asterisk delayed callback that plays GG audio. The tracker separately records a Homer-correlated 129-second call and reported Home1 G.711 fax success. These are **Reported working**, not independently verified here; full ACK/BYE acceptance, site failover and active-call survival remain open. |
 | Office, mail, projects and collaboration | **Implemented — repository verified; active owners recorded.** Nextcloud/Collabora, Mail, OpenProject, Matrix, Mastodon and supporting services have application code and named active Backplane owners in the root README. | Current live health, regional recovery and end-user onboarding are separate acceptance work. MatrixRTC and Talk expansion remain planned or unverified. |
-| Automation and utilities | **Implemented — repository verified.** n8n is owned by the [Automation ApplicationSet](https://slop.writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Business/Automation.yaml); active utility owners are enumerated in [README](README.md). | Knative and Temporal are future platform directions, not current CoRE-Business services. |
+| Automation and utilities | **Implemented — repository verified.** n8n is owned by the [Automation ApplicationSet](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Business/Automation.yaml); active utility owners are enumerated in [README](README.md). | Knative and Temporal are future platform directions, not current CoRE-Business services. |
 | Business and personal applications | **Partial.** Many charts exist for Finance, ERP, analytics, education, knowledge, health and personal workflows. | A chart is not deployment evidence. Some paths have no active owner, are opt-in, or are exploratory; avoid promoting them without an explicit product and operations case. |
 
 For this roadmap, “deployed” means backed by live controller or user-flow
@@ -112,28 +112,28 @@ storage policy, shared databases, identity APIs/compositions, and platform
 monitoring. Application teams must propose a Backplane change when a dependency
 or capability is platform-owned; they must not vendor or deploy a duplicate.
 
-Key current owners include [AI](https://slop.writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Business/Tools/AI.yaml)
-and [AINode2](https://slop.writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Business/Tools/AINode2.yaml),
-[AVoIP](https://slop.writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Business/AVoIP.yaml),
-[Office](https://slop.writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Business/Office.yaml),
-[Mail](https://slop.writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Business/Mail.yaml),
-[Projects](https://slop.writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Business/Projects.yaml),
-[Automation](https://slop.writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Business/Automation.yaml),
-[Matrix](https://slop.writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Business/Social/Matrix.yaml),
-[Fediverse](https://slop.writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Business/Social/Fediverse.yaml),
-and the [Personal Finance](https://slop.writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Business/Personal/Finances.yaml)
+Key current owners include [AI](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Business/Tools/AI.yaml)
+and [AINode2](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Business/Tools/AINode2.yaml),
+[AVoIP](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Business/AVoIP.yaml),
+[Office](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Business/Office.yaml),
+[Mail](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Business/Mail.yaml),
+[Projects](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Business/Projects.yaml),
+[Automation](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Business/Automation.yaml),
+[Matrix](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Business/Social/Matrix.yaml),
+[Fediverse](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Business/Social/Fediverse.yaml),
+and the [Personal Finance](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Business/Personal/Finances.yaml)
 owner. The complete active and legacy inventory is in the root README and
 Backplane's `Apps/Business/` tree.
 
-The fetched [PostgreSQL owner](https://slop.writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Storage/PSQL.yaml),
-[MySQL owner](https://slop.writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Storage/Database/MySQL.yaml),
-[MongoDB owner](https://slop.writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Storage/Database/MongoDB.yaml),
-[storage owner](https://slop.writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Storage/Base.yaml),
-[Dragonfly owner](https://slop.writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Storage/Dragonfly/CoRE.yaml),
-[Valkey operator owner](https://slop.writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Storage/Valkey/Operator.yaml),
-and [User XRD](https://slop.writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Operations/SSO/User/templates/User/UserResourceDef.yaml)
+The fetched [PostgreSQL owner](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Storage/PSQL.yaml),
+[MySQL owner](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Storage/Database/MySQL.yaml),
+[MongoDB owner](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Storage/Database/MongoDB.yaml),
+[storage owner](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Storage/Base.yaml),
+[Dragonfly owner](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Storage/Dragonfly/CoRE.yaml),
+[Valkey operator owner](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Storage/Valkey/Operator.yaml),
+and [User XRD](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Operations/SSO/User/templates/User/UserResourceDef.yaml)
 are the platform boundaries for those resources. The fetched current
-[User Composition](https://slop.writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Operations/SSO/User/templates/User/UserComposition.yaml)
+[User Composition](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Operations/SSO/User/templates/User/UserComposition.yaml)
 contains Authentik, PostgreSQL, S3 and MongoDB implementation branches, while
 the repository's `AGENTS.md` still says MongoDB is schema-only (and MySQL is
 schema-only). This policy/source discrepancy needs reconciliation against the
@@ -141,14 +141,14 @@ deployed Composition revision and provider state. The fetched Composition has
 no MySQL branch. Until the effective provider and Composition are confirmed,
 do not infer provisioning from accepted XRD fields; this still does not make a
 chart-private database appropriate. Shared Dragonfly database allocations are tracked by
-the Backplane [allocation registry](https://slop.writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Storage/Dragonfly/CoRE/README.md).
+the Backplane [allocation registry](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Storage/Dragonfly/CoRE/README.md).
 
 ## 5. Cross-cutting platform dependencies
 
 | Dependency | Owner / contract | Roadmap requirement |
 | --- | --- | --- |
-| Kubernetes, Talos, Cilium, ClusterMesh | Backplane [network base](https://slop.writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Network/Base) and [network ApplicationSet](https://slop.writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Network/Base.yaml) | Place CPU/GPU, stateful and real-time work with explicit node/site constraints. ClusterMesh service discovery is not proof of remote health or shared persistence. |
-| Envoy Gateway, Gateway API, DNS | Backplane [Ingress ApplicationSet](https://slop.writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Network/Ingress.yaml), [DNS ApplicationSet](https://slop.writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Network/DNS.yaml), and network service discovery | App-owned HTTPRoutes and policies must match listener, authorization, DNS and exposure rules. SIP signaling and RTP UDP are not generic HTTP gateway traffic. |
+| Kubernetes, Talos, Cilium, ClusterMesh | Backplane [network base](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Network/Base) and [network ApplicationSet](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Network/Base.yaml) | Place CPU/GPU, stateful and real-time work with explicit node/site constraints. ClusterMesh service discovery is not proof of remote health or shared persistence. |
+| Envoy Gateway, Gateway API, DNS | Backplane [Ingress ApplicationSet](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Network/Ingress.yaml), [DNS ApplicationSet](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Network/DNS.yaml), and network service discovery | App-owned HTTPRoutes and policies must match listener, authorization, DNS and exposure rules. SIP signaling and RTP UDP are not generic HTTP gateway traffic. |
 | Argo CD, Lovely, Helm/Kustomize, Forgejo CI | Backplane owns ApplicationSets/plugin; Business owns app sources | Render full composition with injected values and pin supply-chain inputs. Add CI gates for docs and app-specific schemas without changing deployment ownership. |
 | Authentik, LDAP, User claims, Crossplane | Backplane owns platform identity APIs/providers; apps declare claims and app policy | Verify groups, entitlements, service identity, secret publication and external resource deletion as one lifecycle. |
 | PostgreSQL, Dragonfly, Valkey and S3 | Backplane shared service owners | Request site-local service identities and explicit allocations. Define backup/restore and data locality; do not assume active-active writes across sites. |
@@ -344,7 +344,7 @@ Backplane and must be checked before implementation.
 | Portfolio | Current repository examples | Portfolio treatment |
 | --- | --- | --- |
 | Projects and tasks | OpenProject, Tasks, Personal/Tasks | **Active maintenance.** Integrate onboarding and notifications after identity contracts are stable. |
-| ERP/CRM and analytics | ERPNext, Analytics | **Legacy/ownership review.** The [ERP ApplicationSet](https://slop.writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Business/Legacy/ERP.yaml) is under the Legacy path; no current Analytics owner was found in the active Business owner inventory. Verify status before strategic investment. |
+| ERP/CRM and analytics | ERPNext, Analytics | **Legacy/ownership review.** The [ERP ApplicationSet](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Business/Legacy/ERP.yaml) is under the Legacy path; no current Analytics owner was found in the active Business owner inventory. Verify status before strategic investment. |
 | Knowledge and document tools | Knowledge, conversions, CyberChef, Draw.io, sharing | **Active maintenance** for explicitly owned utilities; **optional exploration** for a cross-app RAG layer. Knowledge and some document utilities have no active owner in the current Business owner inventory. |
 | Communication | Mattermost under `Communication/` | **Optional future exploration / owner review.** Repository definitions exist, but no active Business ApplicationSet owner was found in the current tree. |
 | Education and development | Education, Desktop, Browsers, Terminal | **Planned platform integration.** Common Authentik identity, workspace isolation, quotas and CI images precede expansion. |
@@ -419,7 +419,7 @@ These are user-selected directions for planning, not proof of implementation:
    operational README from verified state before using its numbers.
 2. **Office owner documentation:** `Office/README.md` still links the prior
    NextCloud ApplicationSet target. The fetched current Backplane tree has the
-   [Office ApplicationSet](https://slop.writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Business/Office.yaml)
+   [Office ApplicationSet](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Business/Office.yaml)
    with path `Office`; the root README owner link is corrected, but the
    component README needs a later scoped documentation reconciliation.
 3. **mutable images:** checked-in AI defaults also use mutable tags for
