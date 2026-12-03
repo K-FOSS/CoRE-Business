@@ -10,7 +10,7 @@ rendering Helm templates alone does not reproduce the complete Argo CD output.
 
 ## Deployment ownership
 
-[The NextCloud ApplicationSet](https://slop.writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Business/Tools/NextCloud.yaml)
+[The NextCloud ApplicationSet](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Business/Tools/NextCloud.yaml)
 currently generates the Home1 YVR production Office Application in `core-prod`.
 It enables namespace creation, preserves resources when an ApplicationSet
 entry disappears, and injects the following through Lovely:

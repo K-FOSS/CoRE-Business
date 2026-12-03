@@ -14,7 +14,7 @@ See the [release source](https://github.com/snapotter-hq/SnapOtter/tree/v2.3.0),
 
 ## Deployment ownership and prerequisites
 
-The live [Conversions ApplicationSet](https://slop.writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Business/Tools/Conversions.yaml)
+The live [Conversions ApplicationSet](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Business/Tools/Conversions.yaml)
 references `Tools/Conversions`, selects `core-home1-talos-prod`, deploys to
 `core-prod`, and renders through the [Argo CD Lovely plugin](https://github.com/crumbhole/argocd-lovely-plugin).
 It injects the cluster identity used by the PostgreSQL, Dragonfly and Authentik
@@ -47,14 +47,14 @@ library. Provision:
   [Gateway API](https://gateway-api.sigs.k8s.io/) and
   [Envoy Gateway documentation](https://gateway.envoyproxy.io/docs/).
 - A `longhorn` StorageClass with room for the 50 GiB data claim. The
-  [storage ApplicationSet](https://slop.writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Storage/Base.yaml)
+  [storage ApplicationSet](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Storage/Base.yaml)
   installs the site storage configuration; its default Longhorn class has
   two replicas and a `Delete` reclaim policy. See
   [Longhorn](https://longhorn.io/) and its
   [documentation](https://longhorn.io/docs/).
 - The CoRE `mylogin.space/v1alpha1` User API and site-local SQL/Terraform
   providers from the
-  [PostgreSQL ApplicationSet](https://slop.writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Storage/PSQL.yaml).
+  [PostgreSQL ApplicationSet](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Storage/PSQL.yaml).
   `snapotter.psql.enabled` defaults to true. A service-account User claim
   creates the role and its owned database, joins `LDAPService`, and publishes
   `username` and `password` in
@@ -65,7 +65,7 @@ library. Provision:
   `psql-local.<cluster.name>.<datacenter>.<region>.mylogin.space:5432`.
   Host, port and providers can be overridden under `snapotter.psql`.
   This follows GPUStack's design and the current
-  [User XRD](https://slop.writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Operations/SSO/User/templates/User/UserResourceDef.yaml).
+  [User XRD](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Operations/SSO/User/templates/User/UserResourceDef.yaml).
   SnapOtter 2.3.0 uses this database for both migrations and runtime access;
   the claim-created role owns it. Upstream now supports a separate
   `DATABASE_MIGRATION_URL`, but the chart leaves it unset and preserves the
@@ -96,7 +96,7 @@ library. Provision:
   [OAuth2/OIDC documentation](https://docs.goauthentik.io/add-secure-apps/providers/oauth2/),
   and [Terraform provider source](https://github.com/goauthentik/terraform-provider-authentik).
 - Site-local [Dragonfly](https://www.dragonflydb.io/), provisioned by the
-  [Dragonfly ApplicationSet](https://slop.writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Storage/Dragonfly/CoRE.yaml).
+  [Dragonfly ApplicationSet](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Storage/Dragonfly/CoRE.yaml).
   With `snapotter.redis.enabled: true` (default), the chart reads the
   `Password` property at
   `Storage/DragonFly/CoRE/<region>/<datacenter>/<cluster.name>/Creds` through

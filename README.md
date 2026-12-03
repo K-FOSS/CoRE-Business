@@ -155,13 +155,14 @@ notes:
 | [SnapOtter conversions](Tools/Conversions/README.md) | [Conversions](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Business/Tools/Conversions.yaml) | Private Authentik-secured conversion service at `conotter.mylogin.space`, with PostgreSQL, Dragonfly and retained Longhorn data. |
 | [Fediverse social](Social/Fediverse/README.md) | [Fediverse](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Business/Social/Fediverse.yaml) | Live federated-social stack currently serving Mastodon at `mastodon.mylogin.space`, with Bluesky support and room for PeerTube/Lemmy. |
 
-The Fediverse social stack is live at `mastodon.mylogin.space` and
-`tranquil-pds.mylogin.space` under the
+The Fediverse social stack is live at `mastodon.mylogin.space`,
+`bsky.mylogin.space`, and `tranquil-pds.mylogin.space` under the
 [Fediverse ApplicationSet](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Business/Social/Fediverse.yaml),
 which targets `core-home1-talos-prod` in `core-prod` and renders through Lovely.
-Mastodon and Tranquil PDS are the current production services; the chart also
-contains optional Bluesky PDS support, while PeerTube, Lemmy and related
-federated services are future additions to this stack. The live value layer supplies the Mastodon
+Mastodon, the self-hosted Bluesky web client/PDS, and Tranquil PDS are the
+current production services; the chart also contains optional Bluesky PDS
+support, while PeerTube, Lemmy and related federated services are future
+additions to this stack. The live value layer supplies the Mastodon
 hostname, Gateway attachment and PostgreSQL/S3 provider names. It uses
 Authentik OIDC, site PostgreSQL, S3 media storage and Dragonfly.
 Mastodon web and Sidekiq share a 50Gi Longhorn RWX PVC for temporary uploads

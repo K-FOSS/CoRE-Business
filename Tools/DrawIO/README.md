@@ -15,7 +15,7 @@ must cover these records. This chart does not create a `ZoneDelegation` or
 change parent-zone DNS records. See the [K8GB resource reference](https://www.k8gb.io/latest/resource_ref/)
 and [dynamic zone documentation](https://www.k8gb.io/latest/dynamic_zones/).
 
-[The DrawIO ApplicationSet](https://slop.writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Business/Tools/DrawIO.yaml)
+[The DrawIO ApplicationSet](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Business/Tools/DrawIO.yaml)
 selects tenant bare-metal infrastructure clusters across sites and deploys to
 `core-prod` without Lovely-injected values. Confirm that this selector includes
 the intended global balancing sites and that each site's K8GB instance is

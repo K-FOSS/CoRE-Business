@@ -16,7 +16,7 @@ a `ZoneDelegation`, so it does not change parent-zone delegation records. See th
 [K8GB resource reference documentation](https://www.k8gb.io/latest/resource_ref/)
 and [dynamic zone documentation](https://www.k8gb.io/latest/dynamic_zones/).
 
-[The Cyberchef ApplicationSet](https://slop.writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Business/Tools/Cyberchef.yaml) selects YVR bare-metal
+[The Cyberchef ApplicationSet](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Business/Tools/Cyberchef.yaml) selects YVR bare-metal
 infrastructure clusters and deploys to `core-prod` without Lovely-injected
 values. Site-specific gateway, domain, replica, image and resource settings are
 kept in `values.yaml`; the rendered workload configuration lives in
