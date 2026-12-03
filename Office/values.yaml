@@ -51,7 +51,7 @@ pdf:
 
   image: frooodle/s-pdf
 
-  tag: latest
+  tag: '3.5.0@sha256:f5a38801f2dd551c26d0089ee3ea48d86a565e3adb414cb31e974bc9562cb48a'
 
 collabora-online:
   # Default values for newchart.
@@ -66,7 +66,7 @@ collabora-online:
     repository: docker.io/collabora/code
     pullPolicy: IfNotPresent
     # Overrides the image tag whose default is the chart appVersion.
-    tag: '26.04.3.1.1'
+    tag: '26.04.6.1.1@sha256:95f29f1c0a1778999125f53f058d968fe0afb37c95e32ebfb9f3444140faebd2'
 
   terminationGracePeriodSeconds: 60
 
@@ -459,7 +459,7 @@ nextcloud:
   ##
   image:
     repository: nextcloud
-    tag: '35.0.2-fpm-alpine@sha256:ee5b5612f24984941cdfaeeccb073e048370fd1e44104719149820eae3e28419'
+    tag: '35.0.3-fpm-alpine@sha256:1db6fbf7264ba9284e9b804dbb7ad38af6f1e3fce8378238366c74956dfc07fe'
     pullPolicy: Always
 
   email: 'nextcloud-core-prod@mail.mylogin.space'
@@ -1253,7 +1253,7 @@ nextcloud:
     enabled: true
     image:
       repository: nginx
-      tag: alpine
+      tag: 'alpine@sha256:7fc0fb4af7bf006aeb31aea88069976060f8f0a0a86b667126742cc17f4e31ae'
       pullPolicy: IfNotPresent
 
     config:

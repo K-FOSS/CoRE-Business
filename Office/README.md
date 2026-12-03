@@ -41,8 +41,8 @@ pdf.mylogin.space HTTPRoute
 - Nextcloud uses the FPM image with nginx enabled, a task-processing worker
   Deployment, and a separate five-minute CronJob for general `cron.php`
   background jobs. The web, worker, and CronJob use the same pinned Nextcloud
-  35.0.2 Alpine FPM image digest. This rebuild includes PHP 8.5.12, which fixes
-  the PHP2Shell vulnerabilities CVE-2026-109618 and CVE-2026-109619. The
+  35.0.3 Alpine FPM image digest. This rebuild includes current PHP fixes,
+  including fixes for CVE-2026-109618 and CVE-2026-109619. The
   worker and CronJob run as Alpine `www-data` (UID 82), use the chart's
   Nextcloud environment and config/PVC
   mounts, and have required pod affinity to the web pod so the `ReadWriteOnce`
@@ -150,10 +150,9 @@ pdf.mylogin.space HTTPRoute
 - Keep the rendered WOPI/post-allow restrictions aligned with the Nextcloud
   hostname whenever hostnames or gateway topology change.
 - The Nextcloud image is pinned to the multi-architecture
-  `35.0.2-fpm-alpine` manifest digest. This version contains the PHP 8.5.12
-  fix for CVE-2026-109618 and CVE-2026-109619.
-  The PDF image still uses the mutable `latest` tag. A PDF workload restart can
-  therefore change software without a repository commit.
+  `35.0.3-fpm-alpine` manifest digest. The Nextcloud nginx sidecar, Collabora,
+  and Stirling-PDF images are also pinned by digest, so workload restarts do
+  not silently change software without a repository commit.
 - Nextcloud persistence is `ReadWriteOnce`. Confirm scheduling and replacement
   behavior before changing replicas, zones, storage classes or claim identity.
 - Database, object storage and PVC backups have different consistency needs.
