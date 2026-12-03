@@ -15,7 +15,7 @@ discovery:
   serviceName: 'core-home1-talos-prod-business-landing-prod-discovery'
   image:
     repository: 'nginxinc/nginx-unprivileged'
-    tag: '1.27.5-alpine'
+    tag: '1.31.7-alpine@sha256:b5047b9b76845eac124358373c6852377c52e4b05834a47647e955dd91cb8f1e'
     pullPolicy: 'IfNotPresent'
   securityTxt:
     contact: 'mailto:security@mylogin.space'
@@ -46,7 +46,7 @@ forecastle:
   forecastle:
     image:
       name: 'stakater/forecastle'
-      tag: 'v2.0.2'
+      tag: 'v2.0.3@sha256:73dbbf73344e78ce871d84b63192d4c6f04765a4bfb3f6aa98286176e6190602'
 
     deployment:
       replicas: 1
