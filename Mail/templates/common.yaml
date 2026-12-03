@@ -30,7 +30,7 @@ controllers:
       dovecot:
         image:
           repository: 'dovecot/dovecot'
-          tag: '2.4.4'
+          tag: '2.4.4@sha256:723e3392fe16c6fad8ddc605ea767cc01b4bad9cd9f13eb1dbac15e79c89b2d4'
           pullPolicy: IfNotPresent
         securityContext:
           # Dovecot's master process starts as root so it can manage its
@@ -76,7 +76,7 @@ controllers:
       maddy:
         image:
           repository: 'foxcpp/maddy'
-          tag: '0.9.0'
+          tag: '0.9.8@sha256:f2396d08bad7cc3e2ec76422530a6310644ac03d435093991150486a791b08a2'
           pullPolicy: IfNotPresent
         securityContext:
           allowPrivilegeEscalation: false
@@ -149,7 +149,7 @@ controllers:
         image:
           repository: 'kristianfoss/postfix'
           tag: 'core'
-          digest: 'sha256:a799022b5250ecf83b3cb2d3a07ea6bf492a63a8fece7a1de1e5f37288305593'
+          digest: 'sha256:0a4d5d870b3cdb31fe1182272e32fe70fca2ab0648e7db3c85e9070ade9e2ff3'
           pullPolicy: IfNotPresent
         securityContext:
           # Postfix master starts as root to bind SMTP ports and manage its
@@ -179,10 +179,11 @@ controllers:
       postfix-exporter:
         image:
           repository: 'ghcr.io/hsn723/postfix_exporter'
-          tag: '0.20.0'
+          tag: '0.20.0@sha256:b7da7c554018b55a9c23d98d1df3cceb79e1ac635daa98cef226addd6e018741'
           pullPolicy: IfNotPresent
         securityContext:
           allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
           runAsNonRoot: true
           runAsUser: 65534
           runAsGroup: 65534

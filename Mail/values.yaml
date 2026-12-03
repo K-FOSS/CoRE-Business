@@ -72,6 +72,7 @@ dns:
 
 dkim-manager:
   image:
+    tag: '1.2.6@sha256:fd6dd935c94520dd5b8998569a8225bf3426f7e32976e534f3fc8cf6b22512ea'
 
     # image.pullPolicy -- dkim-manager image pullPolicy.
     pullPolicy: Always
