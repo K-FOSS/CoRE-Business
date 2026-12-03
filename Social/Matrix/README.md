@@ -84,6 +84,19 @@ credential value is never committed. The configured source is the
 See Synapse's [TURN configuration documentation](https://element-hq.github.io/synapse/latest/usage/configuration/config_documentation.html#turn_shared_secret_path)
 and the [CoTURN REST authentication format](https://github.com/coturn/coturn/blob/master/README.turnserver).
 
+## Browser media and CORS
+
+Element Web loads Matrix avatar media from Synapse at `matrix.mylogin.space`.
+The route-targeted Envoy Gateway [`SecurityPolicy`](https://gateway.envoyproxy.io/docs/tasks/security/cors/)
+allows browser clients from any origin to make CORS requests for media,
+including the methods and request headers Matrix clients use. Credentials are
+disabled; CORS does not grant Matrix access or change server-to-server
+federation authorization. The route-targeted [`BackendTrafficPolicy`](https://gateway.envoyproxy.io/docs/concepts/gateway_api_extensions/backend-traffic-policy/)
+extends Synapse media request timeouts to two minutes and uses strategic merge
+so the Gateway's shared compression and connection settings remain in effect.
+This applies to media served through this Synapse route; it cannot add CORS
+headers to image URLs fetched directly from third party homeservers.
+
 The bootstrap Job has only namespace-scoped `get` and `create` access to
 Secrets. It generates the RSA signing key as PKCS#8 PEM, which MAS accepts;
 the encryption and Matrix secrets are generated as random hexadecimal values.
@@ -127,6 +140,20 @@ documents this as a compatibility override; the safest permanent remediation
 is to stop the service, dump the database, and recreate it with UTF-8,
 `LC_COLLATE=C`, `LC_CTYPE=C`, and `template0`, then restore it. Do not drop the
 database or change its locale in place without a tested backup.
+
+## Monitoring
+
+Synapse's built-in Prometheus listener is enabled on port `9000` at
+`/_synapse/metrics`, with a Prometheus Operator `ServiceMonitor` for the
+`core-prod` release. The listener exposes metrics only; it does not expose the
+client or federation API. The chart also provides a repository-managed Grafana
+dashboard ConfigMap labeled `grafana_dashboard: 'true'` for the dashboard
+syncer. The ConfigMap's `synapse.url` entry points to Synapse's
+[upstream Grafana dashboard](https://github.com/element-hq/synapse/tree/0adca7d1f768f45edf9452e423d32e46d4688767/contrib/grafana),
+pinned to the deployed Synapse `v1.165.0` commit. The dashboard syncer fetches
+`.url` dashboard sources over HTTPS before import. Synapse also publishes
+[Prometheus recording rules](https://github.com/element-hq/synapse/tree/v1.165.0/contrib/prometheus)
+for the dashboard. See Synapse's [metrics documentation](https://element-hq.github.io/synapse/latest/metrics-howto.html).
 
 ## Synapse to MAS migration
 
