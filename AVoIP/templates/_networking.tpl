@@ -85,7 +85,7 @@
 {{- $usesWritemyImage := false -}}
 {{- range $container := values (default dict $controller.containers) -}}
 {{- $repository := dig "image" "repository" "" $container | toString -}}
-{{- if or (hasPrefix "writemy.codes/" $repository) (hasPrefix "slop.writemy.codes/" $repository) -}}
+{{- if hasPrefix "writemy.codes/" $repository -}}
 {{- $usesWritemyImage = true -}}
 {{- end -}}
 {{- end -}}
