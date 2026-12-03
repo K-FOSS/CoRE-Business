@@ -246,10 +246,19 @@ func (s *server) messageExistsOrDeleted(ctx context.Context, id string) (bool, e
 }
 
 func (s *server) storeOutboundMessage(ctx context.Context, message smsRecord) error {
-	return s.writeORM.WithContext(ctx).Clauses(clause.OnConflict{DoNothing: true}).Create(&message).Error
+	if message.Body != nil && message.BodyHash == "" {
+		message.BodyHash = smsBodyHash(*message.Body)
+	}
+	if err := s.writeORM.WithContext(ctx).Clauses(clause.OnConflict{DoNothing: true}).Create(&message).Error; err != nil {
+		return err
+	}
+	return s.resolvePendingReactions(s.writeORM.WithContext(ctx), message)
 }
 
 func (s *server) persistInboundMessage(ctx context.Context, message smsRecord, media []inboundMediaRecord) (bool, error) {
+	if message.Body != nil {
+		message.BodyHash = smsBodyHash(*message.Body)
+	}
 	inserted := false
 	err := s.writeORM.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		// The same advisory lock guards deletion and both inbound webhook paths.
@@ -269,11 +278,47 @@ func (s *server) persistInboundMessage(ctx context.Context, message smsRecord, m
 		}
 		inserted = result.RowsAffected == 1
 		if !inserted || len(media) == 0 {
+			if inserted && message.BodyHash != "" {
+				return s.resolvePendingReactions(tx, message)
+			}
 			return nil
 		}
-		return tx.Clauses(clause.OnConflict{DoNothing: true}).Create(&media).Error
+		if err := tx.Clauses(clause.OnConflict{DoNothing: true}).Create(&media).Error; err != nil {
+			return err
+		}
+		return s.resolvePendingReactions(tx, message)
 	})
 	return inserted, err
+}
+
+func (s *server) persistInboundReaction(ctx context.Context, reaction smsReactionRecord) (bool, error) {
+	inserted := false
+	err := s.writeORM.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		if err := tx.Exec("SELECT pg_advisory_xact_lock(hashtextextended(?,0))", reaction.ID).Error; err != nil {
+			return err
+		}
+		var target smsRecord
+		err := tx.Where("body_hash = ? AND received_at < ? AND ((sender = ? AND recipient = ?) OR (sender = ? AND recipient = ?))", reaction.QuoteHash, reaction.ReceivedAt, reaction.Recipient, reaction.Sender, reaction.Sender, reaction.Recipient).Order("received_at DESC, message_id DESC").Take(&target).Error
+		if err == nil {
+			reaction.MessageID = &target.ID
+		} else if !errors.Is(err, gorm.ErrRecordNotFound) {
+			return err
+		}
+		result := tx.Clauses(clause.OnConflict{DoNothing: true}).Create(&reaction)
+		if result.Error != nil {
+			return result.Error
+		}
+		inserted = result.RowsAffected == 1
+		return nil
+	})
+	return inserted, err
+}
+
+func (s *server) resolvePendingReactions(tx *gorm.DB, message smsRecord) error {
+	if message.BodyHash == "" {
+		return nil
+	}
+	return tx.Model(&smsReactionRecord{}).Where("message_id IS NULL AND quote_hash = ? AND received_at > ? AND ((sender = ? AND recipient = ?) OR (sender = ? AND recipient = ?))", message.BodyHash, message.ReceivedAt, message.Recipient, message.Sender, message.Sender, message.Recipient).Update("message_id", message.ID).Error
 }
 
 func (s *server) deleteStoredMessage(ctx context.Context, id, actor string) error {

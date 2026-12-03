@@ -13,6 +13,9 @@ import (
 	"os"
 	"strings"
 	"time"
+
+	"go.opentelemetry.io/otel/trace"
+	"writemy.codes/CoRE/CoRE-Business/AVoIP/image/flowroute-sms/telemetry"
 )
 
 type ttsRequest struct {
@@ -25,15 +28,15 @@ type ttsResponse struct {
 	Path string `json:"path"`
 }
 
-func runTTSCache(logger *slog.Logger) error {
+func runTTSCache(logger *slog.Logger, provider trace.TracerProvider) error {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusOK) })
 	mux.HandleFunc("GET /readyz", func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusOK) })
-	mux.HandleFunc("POST /v1/tts", func(w http.ResponseWriter, r *http.Request) { handleTTSRequest(logger, w, r) })
-	return http.ListenAndServe(":8080", mux)
+	mux.HandleFunc("POST /v1/tts", func(w http.ResponseWriter, r *http.Request) { handleTTSRequest(logger, provider, w, r) })
+	return http.ListenAndServe(":8080", telemetry.HTTPHandler(mux, provider, "sms.tts-cache"))
 }
 
-func handleTTSRequest(logger *slog.Logger, w http.ResponseWriter, r *http.Request) {
+func handleTTSRequest(logger *slog.Logger, provider trace.TracerProvider, w http.ResponseWriter, r *http.Request) {
 	started := time.Now()
 	if r.Header.Get("X-AVoIP-TTS-Internal") != os.Getenv("AVOIP_BRIDGED_TTS_INTERNAL_TOKEN") || os.Getenv("AVOIP_BRIDGED_TTS_INTERNAL_TOKEN") == "" {
 		logger.Warn("tts cache request rejected", "failure_stage", "internal_auth", "response_status", http.StatusForbidden)
@@ -70,7 +73,7 @@ func handleTTSRequest(logger *slog.Logger, w http.ResponseWriter, r *http.Reques
 	logger.Debug("tts cache request started", "cache_key", key, "model", model, "voice", voice, "text_bytes", len(input.Text))
 	ctx, cancel := context.WithTimeout(r.Context(), 35*time.Second)
 	defer cancel()
-	client := &http.Client{Timeout: 30 * time.Second}
+	client := telemetry.Client(&http.Client{Timeout: 30 * time.Second}, provider)
 	cacheCheckStarted := time.Now()
 	cacheErr := libraryRequest(ctx, client, http.MethodHead, base+"/"+name, nil, "")
 	if cacheErr == nil {

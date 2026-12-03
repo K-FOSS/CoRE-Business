@@ -54,6 +54,22 @@ controllers:
         env:
           - name: 'SMS_SERVICE_MODE'
             value: '{{ $mode }}'
+          {{- if $settings.tracing.enabled }}
+          - name: 'OTEL_SERVICE_NAME'
+            value: 'core-avoip-sms/{{ $mode }}'
+          - name: 'OTEL_EXPORTER_OTLP_ENDPOINT'
+            value: 'http://{{ required "flowrouteSMS.tracing.endpointService is required when tracing is enabled" $settings.tracing.endpointService }}.{{ required "flowrouteSMS.tracing.endpointNamespace is required when tracing is enabled" $settings.tracing.endpointNamespace }}.svc.{{ default "cluster.local" $.Values.cluster.domain }}:{{ $settings.tracing.endpointPort }}'
+          - name: 'OTEL_EXPORTER_OTLP_PROTOCOL'
+            value: 'http/protobuf'
+          - name: 'OTEL_TRACES_EXPORTER'
+            value: 'otlp'
+          - name: 'OTEL_TRACES_SAMPLER'
+            value: '{{ $settings.tracing.sampler }}'
+          - name: 'OTEL_TRACES_SAMPLER_ARG'
+            value: '{{ $settings.tracing.samplerArgument }}'
+          - name: 'OTEL_PROPAGATORS'
+            value: 'tracecontext'
+          {{- end }}
           {{- if or (eq $mode "api") (eq $mode "media") (eq $mode "webhook") }}
           - name: 'MEDIA_S3_ENDPOINT'
             value: '{{ default (printf "https://s3.%s.%s.%s.mylogin.space" $.Values.cluster.name $.Values.datacenter $.Values.region) $settings.media.endpoint }}'

@@ -39,12 +39,29 @@ for expected in \
   "value: '/flowroute/'" \
   'wan-mode: public' \
   'FLOWROUTE_CALLBACK_TOKEN' \
-  'DATABASE_URL'; do
+  'DATABASE_URL' \
+  'OTEL_SERVICE_NAME' \
+  'OTEL_EXPORTER_OTLP_ENDPOINT' \
+  'OTEL_EXPORTER_OTLP_PROTOCOL' \
+  'OTEL_TRACES_EXPORTER' \
+  'OTEL_TRACES_SAMPLER'; do
   grep -Fq "$expected" "$tmp_dir/enabled.yaml" || {
     echo "Missing expected Flowroute SMS render value: $expected" >&2
     exit 1
   }
 done
+
+otel_rows="$(yq -r 'select(.kind == "Deployment" and (.metadata.name | contains("flowroute-sms"))) | [.metadata.name, ([.spec.template.spec.containers[0].env[]? | select(.name == "OTEL_EXPORTER_OTLP_ENDPOINT") | .value] | join(",")), ([.spec.template.spec.containers[0].env[]? | select(.name == "OTEL_SERVICE_NAME") | .value] | join(","))] | @tsv' "$tmp_dir/enabled.yaml")"
+[[ "$(printf '%s\n' "$otel_rows" | wc -l)" == '5' ]] || {
+  echo 'Expected OTLP tracing configuration on every SMS workload' >&2
+  exit 1
+}
+while IFS=$'\t' read -r name endpoint service; do
+  [[ "$endpoint" == 'http://core-collectors-alloy-otlp.core-prod.svc.cluster.local:4318' && "$service" == core-avoip-sms/* ]] || {
+    echo "SMS deployment $name has invalid OTLP tracing configuration" >&2
+    exit 1
+  }
+done <<< "$otel_rows"
 
 yq -e 'select(.kind == "Deployment" and (.metadata.name | endswith("flowroute-sms-api"))) | .spec.template.spec.containers[].env[] | select(.name == "DATABASE_READ_HOST") | .value == "psql-main-repl.core-prod.svc.cluster.local"' "$tmp_dir/enabled.yaml" >/dev/null
 yq -e 'select(.kind == "HTTPRoute" and (.metadata.name | endswith("sms-inbox"))) | [.spec.rules[].matches[]?.path.value] | any(. == "/graphql")' "$tmp_dir/enabled.yaml" >/dev/null

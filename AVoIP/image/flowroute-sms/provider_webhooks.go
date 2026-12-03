@@ -400,6 +400,24 @@ func (s *server) receiveProvider(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "invalid message or destination", 422)
 		return
 	}
+	if emoji, quote, reaction := parseSMSReaction(text); reaction && len(media) == 0 {
+		reactionID := p.ID + ":" + id
+		stage = "database_insert_reaction"
+		_, err = s.persistInboundReaction(r.Context(), smsReactionRecord{ID: reactionID, Sender: from, Recipient: to, Emoji: emoji, QuoteHash: smsBodyHash(quote), ReceivedAt: occurred})
+		if err != nil {
+			http.Error(w, "unavailable", 503)
+			return
+		}
+		stage = "acknowledge"
+		outcome = "accepted_reaction"
+		if p.Type == "twilio" {
+			w.Header().Set("Content-Type", "text/xml")
+			_, _ = io.WriteString(w, "<Response/>")
+		} else {
+			w.WriteHeader(200)
+		}
+		return
+	}
 	if p.Type == "twilio" && len(media) > 0 {
 		stage = "download_twilio_media"
 		type mediaResult struct {

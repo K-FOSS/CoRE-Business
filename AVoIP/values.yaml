@@ -285,6 +285,13 @@ flowrouteSMS:
         property: 'PublicKey'
   diagnostics:
     enabled: true
+  tracing:
+    enabled: true
+    endpointService: 'core-collectors-alloy-otlp'
+    endpointNamespace: 'core-prod'
+    endpointPort: 4318
+    sampler: 'parentbased_traceidratio'
+    samplerArgument: '0.1'
   media:
     enabled: true
     hostname: 'sms-media.resolvemy.host'

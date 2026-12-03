@@ -149,3 +149,26 @@ func TestValidTokenPath(t *testing.T) {
 		}
 	}
 }
+
+func TestParseSMSReaction(t *testing.T) {
+	emoji, quote, ok := parseSMSReaction(`👍 to "The quoted message"`)
+	if !ok || emoji != "👍" || quote != "The quoted message" {
+		t.Fatalf("unexpected reaction parse: emoji=%q quote=%q ok=%v", emoji, quote, ok)
+	}
+	emoji, quote, ok = parseSMSReaction("(❤️) to “quoted\nmessage”")
+	if !ok || emoji != "❤️" || quote != "quoted message" {
+		t.Fatalf("unexpected smart reaction parse: emoji=%q quote=%q ok=%v", emoji, quote, ok)
+	}
+	if _, _, ok := parseSMSReaction(`reply to "quoted message"`); ok {
+		t.Fatal("ordinary text must not be parsed as a reaction")
+	}
+}
+
+func TestSMSBodyHashNormalizesOnlyFormatting(t *testing.T) {
+	if smsBodyHash("quoted\r\nmessage") != smsBodyHash(" quoted message ") {
+		t.Fatal("expected body hash to normalize transport whitespace")
+	}
+	if smsBodyHash("one") == smsBodyHash("two") {
+		t.Fatal("different message bodies must not share a hash")
+	}
+}

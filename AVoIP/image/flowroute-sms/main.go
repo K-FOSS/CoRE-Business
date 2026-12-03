@@ -26,6 +26,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	_ "github.com/jackc/pgx/v5/stdlib"
 	"gorm.io/gorm"
+	"writemy.codes/CoRE/CoRE-Business/AVoIP/image/flowroute-sms/telemetry"
 )
 
 //go:embed web/*
@@ -112,6 +113,19 @@ CREATE TABLE IF NOT EXISTS public.flowroute_inbound_media (
 );
 ALTER TABLE public.flowroute_inbound_media ADD COLUMN IF NOT EXISTS object_key text;
 ALTER TABLE public.flowroute_inbound_media ALTER COLUMN content DROP NOT NULL;
+ALTER TABLE public.flowroute_inbound_messages ADD COLUMN IF NOT EXISTS body_hash text;
+CREATE INDEX IF NOT EXISTS sms_messages_match_idx ON public.flowroute_inbound_messages (sender, recipient, direction, body_hash, received_at DESC);
+CREATE TABLE IF NOT EXISTS public.sms_message_reactions (
+    reaction_id text PRIMARY KEY,
+    message_id text,
+    sender text NOT NULL,
+    recipient text NOT NULL,
+    emoji text NOT NULL,
+    quote_hash text NOT NULL,
+    received_at timestamptz NOT NULL,
+    stored_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS sms_message_reactions_message_idx ON public.sms_message_reactions (message_id);
 `
 
 const createMessagesIndex = `
@@ -186,13 +200,30 @@ func run(logger *slog.Logger) error {
 	if builtMode != "all" && mode != builtMode {
 		return errors.New("image mode does not match SMS_SERVICE_MODE")
 	}
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+	serviceName := strings.TrimSpace(os.Getenv("OTEL_SERVICE_NAME"))
+	if serviceName == "" {
+		serviceName = "core-avoip-sms/" + mode
+	}
+	tracing, err := telemetry.Setup(ctx, serviceName)
+	if err != nil {
+		return err
+	}
+	defer func() {
+		shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		defer cancel()
+		if err := tracing.Shutdown(shutdownCtx); err != nil {
+			logger.Error("telemetry shutdown failed", "error_class", fmt.Sprintf("%T", err))
+		}
+	}()
 	if mode == "web" {
 		mux := http.NewServeMux()
 		app := &server{}
 		mux.HandleFunc("GET /inbox", app.inbox)
 		mux.HandleFunc("GET /assets/{name}", app.asset)
 		mux.HandleFunc("GET /healthz", app.health)
-		return http.ListenAndServe(":8080", mux)
+		return http.ListenAndServe(":8080", telemetry.HTTPHandler(mux, tracing.TracerProvider, "sms.web"))
 	}
 	databaseURL := strings.TrimSpace(os.Getenv("DATABASE_URL"))
 	callbackToken := os.Getenv("FLOWROUTE_CALLBACK_TOKEN")
@@ -208,10 +239,10 @@ func run(logger *slog.Logger) error {
 		mux.HandleFunc("GET /healthz", mediaServer.health)
 		mux.HandleFunc("GET /readyz", mediaServer.mediaReady)
 		mux.HandleFunc("GET /media/{token}", mediaServer.serveProxyMedia)
-		return http.ListenAndServe(":8080", mux)
+		return http.ListenAndServe(":8080", telemetry.HTTPHandler(mux, tracing.TracerProvider, "sms.media"))
 	}
 	if mode == "tts-cache" {
-		return runTTSCache(logger)
+		return runTTSCache(logger, tracing.TracerProvider)
 	}
 	if mode != "api" && mode != "webhook" && mode != "admin" {
 		return errors.New("SMS_SERVICE_MODE must be api, web, webhook, admin, media, or tts-cache")
@@ -227,8 +258,6 @@ func run(logger *slog.Logger) error {
 		return errors.New("FLOWROUTE_CALLBACK_TOKEN must contain at least 32 bytes")
 	}
 
-	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
-	defer stop()
 	poolConfig, err := pgxpool.ParseConfig(databaseURL)
 	if err != nil {
 		return fmt.Errorf("parse PostgreSQL configuration: %w", err)
@@ -304,7 +333,11 @@ func run(logger *slog.Logger) error {
 	if err != nil {
 		return err
 	}
-	app := &server{pool: pool, readPool: readPool, checkInboxSchema: mode == "api", mediaStore: store, token: []byte(callbackToken), logger: logger, mediaClient: &http.Client{Timeout: 15 * time.Second, CheckRedirect: func(_ *http.Request, _ []*http.Request) error { return http.ErrUseLastResponse }}, sendClient: &http.Client{Timeout: 15 * time.Second, CheckRedirect: func(_ *http.Request, _ []*http.Request) error { return http.ErrUseLastResponse }}, promptClient: &http.Client{Timeout: 15 * time.Second, CheckRedirect: func(_ *http.Request, _ []*http.Request) error { return http.ErrUseLastResponse }}, sendKey: os.Getenv("FLOWROUTE_SMS_ACCESS_KEY"), sendSecret: os.Getenv("FLOWROUTE_SMS_SECRET_KEY"), lastSend: make(map[string]time.Time)}
+	app := &server{pool: pool, readPool: readPool, checkInboxSchema: mode == "api", mediaStore: store, token: []byte(callbackToken), logger: logger,
+		mediaClient:  telemetry.Client(&http.Client{Timeout: 15 * time.Second, CheckRedirect: func(_ *http.Request, _ []*http.Request) error { return http.ErrUseLastResponse }}, tracing.TracerProvider),
+		sendClient:   telemetry.Client(&http.Client{Timeout: 15 * time.Second, CheckRedirect: func(_ *http.Request, _ []*http.Request) error { return http.ErrUseLastResponse }}, tracing.TracerProvider),
+		promptClient: telemetry.Client(&http.Client{Timeout: 15 * time.Second, CheckRedirect: func(_ *http.Request, _ []*http.Request) error { return http.ErrUseLastResponse }}, tracing.TracerProvider),
+		sendKey:      os.Getenv("FLOWROUTE_SMS_ACCESS_KEY"), sendSecret: os.Getenv("FLOWROUTE_SMS_SECRET_KEY"), lastSend: make(map[string]time.Time)}
 	closeORM, err := app.initializeORM()
 	if err != nil {
 		return fmt.Errorf("initialize SMS ORM: %w", err)
@@ -384,7 +417,7 @@ func run(logger *slog.Logger) error {
 	}
 	httpServer := &http.Server{
 		Addr:              address,
-		Handler:           logWebhookPosts(logger, mode, mux),
+		Handler:           telemetry.HTTPHandler(logWebhookPosts(logger, mode, mux), tracing.TracerProvider, "sms."+mode),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       10 * time.Second,
 		WriteTimeout:      60 * time.Second,
@@ -511,7 +544,7 @@ func (s *server) ready(w http.ResponseWriter, r *http.Request) {
 	}
 	if s.checkInboxSchema {
 		var available bool
-		if err := pool.QueryRow(ctx, `SELECT to_regclass('public.flowroute_inbound_messages') IS NOT NULL AND to_regclass('public.flowroute_inbound_media') IS NOT NULL AND to_regclass('public.sms_outbound_media') IS NOT NULL AND to_regclass('public.sms_providers') IS NOT NULL`).Scan(&available); err != nil || !available {
+		if err := pool.QueryRow(ctx, `SELECT to_regclass('public.flowroute_inbound_messages') IS NOT NULL AND to_regclass('public.flowroute_inbound_media') IS NOT NULL AND to_regclass('public.sms_outbound_media') IS NOT NULL AND to_regclass('public.sms_providers') IS NOT NULL AND to_regclass('public.sms_message_reactions') IS NOT NULL`).Scan(&available); err != nil || !available {
 			http.Error(w, "not ready", http.StatusServiceUnavailable)
 			return
 		}
@@ -577,6 +610,25 @@ func (s *server) receive(w http.ResponseWriter, r *http.Request) {
 		s.logger.Debug("callback duplicate ignored", "message_id", message.ID, "attachment_count", len(message.Media), "response_status", http.StatusOK)
 		s.reply(w, r, message.ID, "duplicate", http.StatusOK)
 		return
+	}
+	if message.Body != nil {
+		if emoji, quote, ok := parseSMSReaction(*message.Body); ok && len(message.Media) == 0 {
+			if message.Timestamp.IsZero() {
+				message.Timestamp = time.Now().UTC()
+			}
+			inserted, err := s.persistInboundReaction(r.Context(), smsReactionRecord{ID: message.ID, Sender: message.From, Recipient: message.To, Emoji: emoji, QuoteHash: smsBodyHash(quote), ReceivedAt: message.Timestamp})
+			if err != nil {
+				s.logger.Error("reaction persistence failed", "message_id", message.ID, "failure_stage", "persist_reaction", "response_status", http.StatusServiceUnavailable)
+				s.reply(w, r, message.ID, "database_error", http.StatusServiceUnavailable)
+				return
+			}
+			branch := "reaction_duplicate"
+			if inserted {
+				branch = "reaction_stored"
+			}
+			s.reply(w, r, message.ID, branch, http.StatusOK)
+			return
+		}
 	}
 	maxTextBytes := 65536
 	if message.IsMMS {
@@ -693,6 +745,10 @@ func (s *server) reply(w http.ResponseWriter, r *http.Request, messageID, branch
 		relayResult = "duplicate"
 	case "database_error":
 		relayResult = "failed"
+	case "reaction_stored":
+		relayResult = "reaction_inserted"
+	case "reaction_duplicate":
+		relayResult = "reaction_duplicate"
 	}
 	contentType, _, err := mime.ParseMediaType(r.Header.Get("Content-Type"))
 	if err != nil {

@@ -43,11 +43,17 @@ type Message {
   isMms: Boolean!
   direction: String!
   media: [MessageMedia!]!
+  reactions: [MessageReaction!]!
 }
 type MessageMedia {
   id: String!
   fileName: String!
   mimeType: String!
+}
+type MessageReaction {
+  id: String!
+  emoji: String!
+  receivedAt: String!
 }
 `
 
@@ -58,6 +64,7 @@ type smsRecord struct {
 	Sender     string    `gorm:"column:sender"`
 	Recipient  string    `gorm:"column:recipient"`
 	Body       *string   `gorm:"column:body"`
+	BodyHash   string    `gorm:"column:body_hash"`
 	ReceivedAt time.Time `gorm:"column:received_at"`
 	IsMMS      bool      `gorm:"column:is_mms"`
 	Direction  string    `gorm:"column:direction"`
@@ -75,6 +82,18 @@ type inboundMediaRecord struct {
 }
 
 func (inboundMediaRecord) TableName() string { return "public.flowroute_inbound_media" }
+
+type smsReactionRecord struct {
+	ID         string    `gorm:"column:reaction_id;primaryKey"`
+	MessageID  *string   `gorm:"column:message_id"`
+	Sender     string    `gorm:"column:sender"`
+	Recipient  string    `gorm:"column:recipient"`
+	Emoji      string    `gorm:"column:emoji"`
+	QuoteHash  string    `gorm:"column:quote_hash"`
+	ReceivedAt time.Time `gorm:"column:received_at"`
+}
+
+func (smsReactionRecord) TableName() string { return "public.sms_message_reactions" }
 
 type outboundMediaRecord struct {
 	ID        string `gorm:"column:id;primaryKey"`
@@ -100,9 +119,21 @@ func (m messageMediaResolver) ID() string       { return m.id }
 func (m messageMediaResolver) FileName() string { return m.fileName }
 func (m messageMediaResolver) MIMEType() string { return m.mimeType }
 
+type messageReactionResolver struct {
+	id, emoji  string
+	receivedAt time.Time
+}
+
+func (r messageReactionResolver) ID() string    { return r.id }
+func (r messageReactionResolver) Emoji() string { return r.emoji }
+func (r messageReactionResolver) ReceivedAt() string {
+	return r.receivedAt.UTC().Format(time.RFC3339Nano)
+}
+
 type messageResolver struct {
-	record smsRecord
-	media  []messageMediaResolver
+	record    smsRecord
+	media     []messageMediaResolver
+	reactions []messageReactionResolver
 }
 
 func (m messageResolver) ID() string        { return m.record.ID }
@@ -112,9 +143,10 @@ func (m messageResolver) Body() *string     { return m.record.Body }
 func (m messageResolver) ReceivedAt() string {
 	return m.record.ReceivedAt.UTC().Format(time.RFC3339Nano)
 }
-func (m messageResolver) IsMms() bool                   { return m.record.IsMMS }
-func (m messageResolver) Direction() string             { return m.record.Direction }
-func (m messageResolver) Media() []messageMediaResolver { return m.media }
+func (m messageResolver) IsMms() bool                          { return m.record.IsMMS }
+func (m messageResolver) Direction() string                    { return m.record.Direction }
+func (m messageResolver) Media() []messageMediaResolver        { return m.media }
+func (m messageResolver) Reactions() []messageReactionResolver { return m.reactions }
 
 type smsGraphQLResolver struct{ app *server }
 
@@ -268,7 +300,7 @@ func (s *server) loadMessages(ctx context.Context, numbers []string, args messag
 	ids := make([]string, 0, len(records))
 	indexes := make(map[string]int, len(records))
 	for i, record := range records {
-		result[i] = messageResolver{record: record, media: []messageMediaResolver{}}
+		result[i] = messageResolver{record: record, media: []messageMediaResolver{}, reactions: []messageReactionResolver{}}
 		ids = append(ids, record.ID)
 		indexes[record.ID] = i
 	}
@@ -288,6 +320,17 @@ func (s *server) loadMessages(ctx context.Context, numbers []string, args messag
 	}
 	for _, media := range outbound {
 		result[indexes[media.MessageID]].media = append(result[indexes[media.MessageID]].media, messageMediaResolver{media.ID, media.FileName, media.MIMEType})
+	}
+	var reactions []smsReactionRecord
+	if err := s.readORM.WithContext(ctx).Where("message_id IN ?", ids).Order("received_at ASC, reaction_id ASC").Find(&reactions).Error; err != nil {
+		return nil, errors.New("reactions unavailable")
+	}
+	for _, reaction := range reactions {
+		if reaction.MessageID != nil {
+			if index, ok := indexes[*reaction.MessageID]; ok {
+				result[index].reactions = append(result[index].reactions, messageReactionResolver{reaction.ID, reaction.Emoji, reaction.ReceivedAt})
+			}
+		}
 	}
 	return result, nil
 }
