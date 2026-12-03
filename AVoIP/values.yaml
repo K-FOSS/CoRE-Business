@@ -228,24 +228,24 @@ flowrouteSMS:
   images:
     web:
       repository: 'writemy.codes/core/core-business/flowroute-sms-web'
-      tag: '1-4871ed3a92f0670825f0f3c3516c3ffab90ea8b8'
-      digest: 'sha256:85e1feaba29d8bd2ec9dca0e03804b9a2d6826364a26043433464a069c5ab1cf'
+      tag: '1-117a02e686672cb707d61f26c3df0f1747ab535a'
+      digest: 'sha256:8a3768a66e461e972a5e607c3c59b159ef121c60aef736391757af8536811ec7'
     api:
       repository: 'writemy.codes/core/core-business/flowroute-sms-api'
-      tag: '1-4871ed3a92f0670825f0f3c3516c3ffab90ea8b8'
-      digest: 'sha256:fd8f1e524416865752c1f35f6594e9b440b08f970b55572f17e553df54815f69'
+      tag: '1-117a02e686672cb707d61f26c3df0f1747ab535a'
+      digest: 'sha256:1a7d566df183b9f06304c33a3bc57d8863d076980344ef6a0b985ca09dfdcd76'
     webhook:
       repository: 'writemy.codes/core/core-business/flowroute-sms-webhook'
-      tag: '1-4871ed3a92f0670825f0f3c3516c3ffab90ea8b8'
-      digest: 'sha256:33a2ad172bda3ff33516efdaf13f1d5245ad88bf466b02456d1e740a708c672e'
+      tag: '1-117a02e686672cb707d61f26c3df0f1747ab535a'
+      digest: 'sha256:e00d8e60187a6922d798d3f9c2871e9cf50fcdbda14088e64bab85940f478cb5'
     media:
       repository: 'writemy.codes/core/core-business/flowroute-sms-media'
-      tag: '1-4871ed3a92f0670825f0f3c3516c3ffab90ea8b8'
-      digest: 'sha256:19d9542ba4649da098c7c1907d81a4ad12167855ae8f421b76882c2ba1afceb5'
+      tag: '1-117a02e686672cb707d61f26c3df0f1747ab535a'
+      digest: 'sha256:b220a309aa391144c7cddb08ea9515a3e92a0d93c42b41f1a41c825089616a55'
     'tts-cache':
       repository: 'writemy.codes/core/core-business/flowroute-sms-tts-cache'
-      tag: '1-4871ed3a92f0670825f0f3c3516c3ffab90ea8b8'
-      digest: 'sha256:876920f18aa9fbe30d89c81115e3f73a68211d718c51f87247d9344c47409b28'
+      tag: '1-117a02e686672cb707d61f26c3df0f1747ab535a'
+      digest: 'sha256:93f7d82820b55e2014bd1db719b4645997348c24b3d6ffb577c4780a0ca7ddfb'
   callbackSecret:
     name: ''
     key: 'CallbackToken'
@@ -1633,8 +1633,8 @@ avoipAdmin:
       key: 'Token'
   image:
     repository: 'writemy.codes/core/core-business/flowroute-sms-admin'
-    tag: '1-4871ed3a92f0670825f0f3c3516c3ffab90ea8b8'
-    digest: 'sha256:e675e7649345f0c89578fa029ba6e8e15c2d105dc2fd69eee7412fe47e8f6a8e'
+    tag: '1-117a02e686672cb707d61f26c3df0f1747ab535a'
+    digest: 'sha256:4728e9347505aa23e8fac56aa08733b06cdd93efa1cb80b462a0a68f1327d351'
   # null delegates catalog writes to administrators; an object is Git-managed.
   catalog: null
   audioEndpoints:
