@@ -9,10 +9,10 @@ its per-user database; the service creates its message, attachment, and index
 tables when it starts.
 The current global database provider is `psql-main`, and the User Composition
 grants the database owner access to the `public` schema. See Backplane's
-[AVoIP ApplicationSet](https://slop.writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Business/AVoIP.yaml),
-[PostgreSQL ApplicationSet](https://slop.writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Storage/PSQL.yaml),
-[storage base ApplicationSet](https://slop.writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Storage/Base.yaml),
-and [User implementation](https://slop.writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Operations/SSO/User).
+[AVoIP ApplicationSet](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Business/AVoIP.yaml),
+[PostgreSQL ApplicationSet](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Storage/PSQL.yaml),
+[storage base ApplicationSet](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Storage/Base.yaml),
+and [User implementation](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Operations/SSO/User).
 
 The messaging stack does not depend on FreeSWITCH's `mod_sms` or the
 unavailable Flowroute FreeSWITCH module. The authenticated API sends SMS using
@@ -35,7 +35,7 @@ receive callbacks.
 ## Deployment inputs
 
 The checked-in values enable `flowrouteSMS` for YVR. The
-[AVoIP ApplicationSet](https://slop.writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Business/AVoIP.yaml)
+[AVoIP ApplicationSet](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Business/AVoIP.yaml)
 also selects YXL with distinct `sms-yxl.mylogin.space` and
 `sms-media-yxl.mylogin.space` hostnames; this remains pending live reconciliation.
 Enabling it renders separate web, API, and webhook Deployments and Services,
@@ -51,6 +51,44 @@ The images are built from the Go source in [`image/flowroute-sms`](../image/flow
 with the pinned Go 1.27.2 builder image.
 The web image serves self-hosted [Roboto](https://fonts.google.com/specimen/Roboto)
 under the bundled Open Font License; it does not call a third-party font CDN.
+
+### OTLP tracing
+
+The SMS workloads export sampled OpenTelemetry traces to the site-local Alloy
+OTLP/HTTP Service `core-collectors-alloy-otlp` in `core-prod` on port `4318`.
+All SMS modes use the shared service name `core-avoip` and use parent-based trace-ID sampling with the
+configured 10-percent default. W3C `tracecontext` is propagated on inbound
+requests and outbound provider, media, TTS, and audio-library HTTP calls.
+
+The HTTP instrumentation covers webhook receipt, authenticated inbox/API
+requests, media upload/download, outbound SMS provider calls, and media/TTS
+processing. Health probes are excluded. Exported HTTP spans are filtered so
+they do not contain message bodies, phone numbers, signed media URLs, request
+headers, authorization values, callback tokens, credentials, or raw error
+strings. Configure `flowrouteSMS.tracing` per site if the collector Service,
+namespace, port, or sampling policy differs. The implementation follows the
+NetworkLab XB7 controller's [OTLP telemetry pattern](https://writemy.codes/CoRE/CoRE-NetworkLab/src/branch/main/Controllers/XB7Controller/internal/telemetry/telemetry.go)
+and [safe HTTP instrumentation](https://writemy.codes/CoRE/CoRE-NetworkLab/src/branch/main/Controllers/XB7Controller/internal/telemetry/http.go).
+
+Controllers using `writemy.codes` images are required
+to avoid the `laptop2` and `srv2` nodes through rendered node affinity. This
+keeps the SMS, Asterisk, and Kamailio image workloads off those nodes while
+leaving the separate Alloy collector placement under the Backplane's own
+observability policy.
+
+### Phone reaction fallbacks
+
+Some phones deliver an emoji reaction as ordinary text such as
+`👍 to "quoted message"`. The receiver recognizes this fallback, stores the
+reaction in `public.sms_message_reactions`, and exposes it as
+`Message.reactions` in GraphQL. It does not retain the quoted text in the
+reaction row or search message bodies: messages store a SHA-256 digest of
+normalized text, and the reaction is matched by digest, normalized sender and
+recipient, direction, and timestamp, selecting the latest preceding matching
+message. A not-yet-matchable reaction is retained with a null relation; a
+later matching message can resolve the relation. PGVector is not needed for
+this exact-match relation and is intentionally not used for message content
+search.
 
 Provision a random URL-safe callback token with at least 32 bytes in Vault at
 `AVoIP/SIP/FlowRoute/SMS`, property `CallbackToken`. External Secrets publishes
@@ -84,8 +122,8 @@ providers, but `flowrouteSMS.databaseHost` publishes the site-local
 connection URI. That DNS name resolves to YXL's local `psql` Service, fronts
 the shared global PostgreSQL cluster, and is covered by YXL's serving
 certificate. It does not merge YXL and YVR message histories. Check the
-[PostgreSQL ApplicationSet](https://slop.writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Storage/PSQL.yaml)
-and the [User XRD](https://slop.writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Operations/SSO/User/templates/User/UserResourceDef.yaml)
+[PostgreSQL ApplicationSet](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Storage/PSQL.yaml)
+and the [User XRD](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Operations/SSO/User/templates/User/UserResourceDef.yaml)
 before changing this path. Messages are stored in `public.flowroute_inbound_messages`;
 new MMS image attachments are stored as S3 objects
 under `sms-media/inbound/`, with object keys and metadata in
@@ -104,8 +142,8 @@ credentials are not forwarded to the redirected host. See the
 
 The YXL AVoIP Admin/SMS workload uses the YVR TenantLab S3 endpoint through the
 existing CoRE-Backplane peer. Its endpoint and credential Secret are injected by
-the [AVoIP ApplicationSet](https://slop.writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Business/AVoIP.yaml),
-while the [TenantLab storage ApplicationSet](https://slop.writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Storage/S3/TenantLab.yaml)
+the [AVoIP ApplicationSet](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Business/AVoIP.yaml),
+while the [TenantLab storage ApplicationSet](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Storage/S3/TenantLab.yaml)
 owns the peer and credential publication. The AVoIP `User` claim therefore does
 not create a second YXL bucket or credentials for that deployment. The YVR
 deployment retains its existing site-local S3 provisioning.
@@ -235,7 +273,7 @@ published image is pinned in those values, and the default inbox URL is
 if desired. These commits have not been synced to the cluster. After scoped
 reconciliation, verify Authentik login, message filtering, image retrieval,
 Flowroute callback HTTP 200 and a single MDR row in PostgreSQL. Check the
-[`core-home1-talos-prod` PostgreSQL ApplicationSet](https://slop.writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Storage/PSQL.yaml)
+[`core-home1-talos-prod` PostgreSQL ApplicationSet](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Storage/PSQL.yaml)
 and downstream User claim conditions before relying on the generated
 connection Secret.
 

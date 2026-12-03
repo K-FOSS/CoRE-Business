@@ -1,6 +1,6 @@
 # Managed carrier egress
 
-YVR outbound PSTN calls use FreeSWITCH, internal Kamailio and the live AVoIP Admin routing catalog. Asterisk is retained for voicemail only. The [AVoIP ApplicationSet](https://slop.writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Business/AVoIP.yaml) configures the site services and Vault-backed mTLS peers. Provider, extension, caller ID, and DID assignments remain dynamic catalog data.
+YVR outbound PSTN calls use FreeSWITCH, internal Kamailio and the live AVoIP Admin routing catalog. Asterisk is retained for voicemail only. The [AVoIP ApplicationSet](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Business/AVoIP.yaml) configures the site services and Vault-backed mTLS peers. Provider, extension, caller ID, and DID assignments remain dynamic catalog data.
 
 ## Signaling path
 

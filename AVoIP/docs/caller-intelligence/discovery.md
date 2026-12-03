@@ -9,11 +9,11 @@ replica health, installed modules and failover were not checked in this task.
 
 | Repository | Inspected revision | Finding |
 | --- | --- | --- |
-| [CoRE-Business](https://slop.writemy.codes/CoRE/CoRE-Business) | `885b106e1f594df4acb76f0035e44540909fa0fa` | Active implementation under `AVoIP/`; shared checkout also contains unrelated work in progress, excluded from this change |
-| [CoRE-Backplane](https://slop.writemy.codes/CoRE/CoRE-Backplane) | `04fdf818501305364cc02f449363cdd984776e1a` | Fresh shallow clone from Forgejo; owns fleet selection, injected values, storage and identity |
-| [CoRE-AVoIP](https://slop.writemy.codes/CoRE/CoRE-AVoIP) | `a3a19e30124effc0b38591663e004a2e9baa3d8291f6a3e162cc1ec5b306a38f` | Exists; tree contains only `README.md`, despite its description referring to extraction; no application implementation to reuse |
+| [CoRE-Business](https://writemy.codes/CoRE/CoRE-Business) | `885b106e1f594df4acb76f0035e44540909fa0fa` | Active implementation under `AVoIP/`; shared checkout also contains unrelated work in progress, excluded from this change |
+| [CoRE-Backplane](https://writemy.codes/CoRE/CoRE-Backplane) | `04fdf818501305364cc02f449363cdd984776e1a` | Fresh shallow clone from Forgejo; owns fleet selection, injected values, storage and identity |
+| [CoRE-AVoIP](https://writemy.codes/CoRE/CoRE-AVoIP) | `a3a19e30124effc0b38591663e004a2e9baa3d8291f6a3e162cc1ec5b306a38f` | Exists; tree contains only `README.md`, despite its description referring to extraction; no application implementation to reuse |
 
-The active [AVoIP ApplicationSet](https://slop.writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Business/AVoIP.yaml)
+The active [AVoIP ApplicationSet](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Business/AVoIP.yaml)
 still selects `AVoIP` in CoRE-Business, revision `HEAD`, using
 `argocd-lovely-plugin`, with `LOVELY_HELM_MERGE`. Its merge generator combines
 site entries and cluster registrations for tenant `core.mylogin.space`,
@@ -48,34 +48,34 @@ that is a precedent, not a prescribed new dependency version.
 
 All links below refer to actual paths in the fetched tree:
 
-- [Architecture](https://slop.writemy.codes/CoRE/CoRE-Backplane/src/branch/main/docs/ARCHITECTURE.md),
-  [operations procedure](https://slop.writemy.codes/CoRE/CoRE-Backplane/src/branch/main/docs/OPERATIONS.md#agent-git-and-argo-cd-procedure),
-  [network overview](https://slop.writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Network/README.md)
-  and [lab VMs](https://slop.writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Lab/VMs/README.md)
+- [Architecture](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/docs/ARCHITECTURE.md),
+  [operations procedure](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/docs/OPERATIONS.md#agent-git-and-argo-cd-procedure),
+  [network overview](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Network/README.md)
+  and [lab VMs](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Lab/VMs/README.md)
   establish platform boundaries; no VM is needed for this proposed service.
-- The [storage base ApplicationSet](https://slop.writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Storage/Base.yaml)
+- The [storage base ApplicationSet](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Storage/Base.yaml)
   targets Longhorn in `longhorn-system` and configures local/peer backups. The
-  [PostgreSQL ApplicationSet](https://slop.writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Storage/PSQL.yaml)
+  [PostgreSQL ApplicationSet](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Storage/PSQL.yaml)
   renders `Databases/PSQL` into site `core-prod`, declares YVR as hub with three
   replicas and YXL with one, and injects pooler peer endpoints. This does not
   establish cross-site synchronous consistency for a new application.
-- The [Dragonfly ApplicationSet](https://slop.writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Storage/Dragonfly/CoRE.yaml)
-  and [allocation registry](https://slop.writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Storage/Dragonfly/CoRE/README.md)
+- The [Dragonfly ApplicationSet](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Storage/Dragonfly/CoRE.yaml)
+  and [allocation registry](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Storage/Dragonfly/CoRE/README.md)
   define site-local TLS cache services and numeric databases. Existing TOPOS
   allocations 51/52/53 and mail Rspamd allocation 25 are not available for this
   application. Numeric databases are not credential isolation. The registry
   and local values can drift (for example other consumers use 155); re-audit
   all consumers before assigning any apparently unused number.
-- The [User XRD](https://slop.writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Operations/SSO/User/templates/User/UserResourceDef.yaml),
-  [Composition](https://slop.writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Operations/SSO/User/templates/User/UserComposition.yaml)
-  and [User platform guide](https://slop.writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Operations/SSO/User/README.md)
+- The [User XRD](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Operations/SSO/User/templates/User/UserResourceDef.yaml),
+  [Composition](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Operations/SSO/User/templates/User/UserComposition.yaml)
+  and [User platform guide](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Operations/SSO/User/README.md)
   support Authentik service identity and optional PostgreSQL/S3 provisioning,
   with stable connection secrets. MySQL/MongoDB schema acceptance does not
   imply provisioning. Existing orphan policies require lifecycle review.
-- [Lovely plugin configuration](https://slop.writemy.codes/CoRE/CoRE-Backplane/src/branch/main/ArgoCD/argocd-lovely-plugin.yaml)
+- [Lovely plugin configuration](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/ArgoCD/argocd-lovely-plugin.yaml)
   references `lovely-vault-plugin:1.2.5`. Inspect the deployed image/tooling again
   before implementing renderer features; no plugin execution was needed here.
-- [Observability overview](https://slop.writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Observability/README.md),
+- [Observability overview](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Observability/README.md),
   chart trees `Observability/{Collectors,Metrics,Logs,Traces}` and their fleet
   entries establish proposed telemetry integration points. See
   [observability design](security-observability.md) for exact owner links.

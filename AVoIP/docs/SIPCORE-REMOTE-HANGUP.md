@@ -1,7 +1,7 @@
 # SIP Core remote hangup and retransmitted answers
 
 The Home1 path is owned by the
-[AVoIP ApplicationSet](https://slop.writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Business/AVoIP.yaml).
+[AVoIP ApplicationSet](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Business/AVoIP.yaml).
 It selects Lovely, the `AVoIP` chart, namespace `core-prod`, the legacy
 `internal` SBC and three `internal-websocket` connection owners. The repair
 changes their Kamailio source template, not Asterisk, media, identity or storage
