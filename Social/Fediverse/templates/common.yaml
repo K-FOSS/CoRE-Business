@@ -445,6 +445,7 @@ controllers:
   postMigrate:
     enabled: true
     type: 'job'
+    forceRename: 'core-social-fediverse-postmigrate'
     serviceAccount:
       identifier: {{ .Release.Name | quote }}
     annotations:
@@ -454,7 +455,7 @@ controllers:
     pod:
       restartPolicy: 'OnFailure'
     containers:
-      postMigrate:
+      postmigrate:
         image:
           {{- toYaml .Values.mastodon.image | nindent 10 }}
         args: ['bundle', 'exec', 'rails', 'db:migrate']
