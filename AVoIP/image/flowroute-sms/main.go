@@ -204,7 +204,7 @@ func run(logger *slog.Logger) error {
 	defer stop()
 	serviceName := strings.TrimSpace(os.Getenv("OTEL_SERVICE_NAME"))
 	if serviceName == "" {
-		serviceName = "core-avoip-sms/" + mode
+		serviceName = "core-avoip"
 	}
 	tracing, err := telemetry.Setup(ctx, serviceName)
 	if err != nil {

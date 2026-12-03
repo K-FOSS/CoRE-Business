@@ -57,7 +57,7 @@ otel_rows="$(yq -r 'select(.kind == "Deployment" and (.metadata.name | contains(
   exit 1
 }
 while IFS=$'\t' read -r name endpoint service; do
-  [[ "$endpoint" == 'http://core-collectors-alloy-otlp.core-prod.svc.cluster.local:4318' && "$service" == core-avoip-sms/* ]] || {
+  [[ "$endpoint" == 'http://core-collectors-alloy-otlp.core-prod.svc.cluster.local:4318' && "$service" == 'core-avoip' ]] || {
     echo "SMS deployment $name has invalid OTLP tracing configuration" >&2
     exit 1
   }

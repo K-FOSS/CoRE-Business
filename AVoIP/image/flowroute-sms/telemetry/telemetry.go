@@ -17,7 +17,7 @@ import (
 	"go.opentelemetry.io/otel/trace/noop"
 )
 
-const defaultServiceName = "core-avoip-sms"
+const defaultServiceName = "core-avoip"
 
 type Runtime struct {
 	Tracer         trace.Tracer
