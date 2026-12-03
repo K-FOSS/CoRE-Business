@@ -5,7 +5,7 @@ const graphqlClient = (() => {
   let newest = null;
   let cachedAccess = null;
   let accessCheckedAt = 0;
-  const query = 'query Messages($before:String,$beforeId:String,$after:String,$afterId:String){messages(before:$before,beforeId:$beforeId,after:$after,afterId:$afterId){id sender recipient body receivedAt isMms direction media{id fileName mimeType}}}';
+  const query = 'query Messages($before:String,$beforeId:String,$after:String,$afterId:String){messages(before:$before,beforeId:$beforeId,after:$after,afterId:$afterId){id sender recipient body receivedAt isMms direction media{id fileName mimeType} reactions{id emoji receivedAt}}}';
   const accessQuery = 'query Access{access{numbers isAdmin canDelete canSend receiveOnly adminUrl senders{number providerId providerType}}}';
   const cursor = message => ({time: message.received_at, id: message.id});
   const normalize = message => ({
@@ -16,7 +16,8 @@ const graphqlClient = (() => {
     received_at: message.receivedAt,
     is_mms: message.isMms,
     direction: message.direction,
-    media: message.media.map(item => ({id: item.id, file_name: item.fileName, mime_type: item.mimeType}))
+    media: message.media.map(item => ({id: item.id, file_name: item.fileName, mime_type: item.mimeType})),
+    reactions: (message.reactions || []).map(item => ({id: item.id, emoji: item.emoji, received_at: item.receivedAt}))
   });
   async function page(variables) {
     const response = await fetch('/graphql', {
