@@ -267,6 +267,23 @@ bluesky:
     repository: 'ghcr.io/bluesky-social/pds'
     tag: '0.4.5034@sha256:05e164855fa1a3cf251c002210c46f8c86e7ae27bddc7a96045da25483840826'
     pullPolicy: 'IfNotPresent'
+  web:
+    enabled: true
+    hostname: 'bsky.mylogin.space'
+    appviewHost: 'https://api.bsky.app'
+    image:
+      repository: 'docker.io/itaru2622/bluesky-social-app'
+      tag: '2026-11-29'
+      digest: 'sha256:09142e5f9dc99eae2fda4189cb49605563e38068b22ba15ff2e611392449b467'
+      pullPolicy: 'IfNotPresent'
+    replicas: 2
+    resources:
+      requests:
+        cpu: '100m'
+        memory: '128Mi'
+      limits:
+        cpu: '500m'
+        memory: '512Mi'
   replicas: 1
   # PDS uses SQLite on the single RWO data volume. Roll the existing pod out
   # before starting its replacement so two PDS writers never overlap.

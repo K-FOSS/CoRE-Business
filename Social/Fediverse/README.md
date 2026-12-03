@@ -57,6 +57,13 @@ generated `password` in the Bluesky [mylogin.space User XRD](https://writemy.cod
 connection Secret. Set `bluesky.existingSecret` to retain the legacy complete
 Secret override. It does not use Mastodon’s PostgreSQL, Redis, Authentik or
 migration configuration; those remain scoped to the Mastodon path.
+The optional `bluesky.web` deployment provides a self-hosted Bluesky web client
+at `bsky.mylogin.space`, backed by the public Bluesky AppView and the existing
+PDS login flow. It uses the source-linked
+[social-app](https://github.com/bluesky-social/social-app) build published as
+an immutable image by [itaru2622/bluesky-selfhost-env](https://github.com/itaru2622/bluesky-selfhost-env).
+Users still enter `pds.mylogin.space` as their PDS when signing in; the web
+client hostname is not itself an AT Protocol PDS endpoint.
 
 When `tranquil.enabled` is true, the [Tranquil PDS](https://tangled.org/tranquil.farm/tranquil-pds)
 is deployed at `tranquil-pds.mylogin.space` with its own User, User-managed

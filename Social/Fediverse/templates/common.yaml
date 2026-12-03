@@ -697,6 +697,65 @@ controllers:
                 periodSeconds: 30
                 timeoutSeconds: 5
                 failureThreshold: 5
+{{- if .Values.bluesky.web.enabled }}
+    blueskyWeb:
+      type: 'deployment'
+      forceRename: 'bsky-web'
+      replicas: {{ .Values.bluesky.web.replicas }}
+      strategy: 'RollingUpdate'
+      rollingUpdate:
+        unavailable: 1
+        surge: 1
+      serviceAccount:
+        identifier: {{ .Release.Name | quote }}
+      pod:
+        automountServiceAccountToken: false
+        securityContext:
+          runAsNonRoot: true
+          runAsUser: 1000
+          runAsGroup: 1000
+          fsGroup: 1000
+          fsGroupChangePolicy: 'OnRootMismatch'
+      containers:
+        web:
+          image:
+            {{- toYaml .Values.bluesky.web.image | nindent 12 }}
+          command: ['/usr/bin/bskyweb']
+          args: ['serve']
+          env:
+            ATP_APPVIEW_HOST: {{ .Values.bluesky.web.appviewHost | quote }}
+            HTTP_ADDRESS: ':8100'
+            GOLOG_LOG_LEVEL: 'info'
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ['ALL']
+            seccompProfile:
+              type: 'RuntimeDefault'
+          resources:
+            {{- toYaml .Values.bluesky.web.resources | nindent 12 }}
+          probes:
+            startup:
+              enabled: true
+              type: 'HTTP'
+              path: '/'
+              port: 8100
+              spec:
+                periodSeconds: 10
+                timeoutSeconds: 5
+                failureThreshold: 30
+            readiness:
+              enabled: true
+              type: 'HTTP'
+              path: '/'
+              port: 8100
+            liveness:
+              enabled: true
+              type: 'HTTP'
+              path: '/'
+              port: 8100
+{{- end }}
 
 service:
   bluesky:
@@ -706,6 +765,15 @@ service:
         port: 3000
         protocol: 'HTTP'
         appProtocol: 'kubernetes.io/ws'
+{{- if .Values.bluesky.web.enabled }}
+  blueskyWeb:
+    forceRename: 'bsky-web'
+    controller: 'blueskyWeb'
+    ports:
+      http:
+        port: 8100
+        protocol: 'HTTP'
+{{- end }}
 
 persistence:
   bluesky-data:
@@ -747,6 +815,32 @@ route:
         backendRefs:
           - identifier: 'bluesky'
             port: 3000
+{{- if .Values.bluesky.web.enabled }}
+  blueskyWeb:
+    kind: 'HTTPRoute'
+    forceRename: 'bsky-web'
+    labels:
+      wan-mode: 'public'
+      lan-mode: 'private'
+    hostnames:
+      - {{ .Values.bluesky.web.hostname | quote }}
+    parentRefs:
+      - kind: 'Gateway'
+        name: {{ .Values.gateway.name | quote }}
+        namespace: {{ .Values.gateway.namespace | quote }}
+        sectionName: {{ .Values.gateway.sectionName | quote }}
+    rules:
+      - matches:
+          - path:
+              type: 'PathPrefix'
+              value: '/'
+        timeouts:
+          request: '30s'
+          backendRequest: '15s'
+        backendRefs:
+          - identifier: 'blueskyWeb'
+            port: 8100
+{{- end }}
 {{- end }}
 {{- end }}
 {{- define "tranquil.hardcodedValues" -}}
@@ -1242,6 +1336,11 @@ ONE_CLICK_SSO_LOGIN: 'true'
 {{- $_ := set .Values.service "bluesky" (index $blueskyValues.service "bluesky") -}}
 {{- $_ := set .Values.persistence "bluesky-data" (index $blueskyValues.persistence "bluesky-data") -}}
 {{- $_ := set .Values.route "bluesky" (index $blueskyValues.route "bluesky") -}}
+{{- if .Values.bluesky.web.enabled }}
+{{- $_ := set .Values.controllers "blueskyWeb" (index $blueskyValues.controllers "blueskyWeb") -}}
+{{- $_ := set .Values.service "blueskyWeb" (index $blueskyValues.service "blueskyWeb") -}}
+{{- $_ := set .Values.route "blueskyWeb" (index $blueskyValues.route "blueskyWeb") -}}
+{{- end }}
 {{- end }}
 {{- if .Values.tranquil.enabled }}
 {{- $tranquilValues := include "tranquil.hardcodedValues" . | fromYaml -}}
