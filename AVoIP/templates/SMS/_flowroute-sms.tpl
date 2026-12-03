@@ -56,7 +56,7 @@ controllers:
             value: '{{ $mode }}'
           {{- if $settings.tracing.enabled }}
           - name: 'OTEL_SERVICE_NAME'
-            value: 'core-avoip-sms/{{ $mode }}'
+            value: 'core-avoip'
           - name: 'OTEL_EXPORTER_OTLP_ENDPOINT'
             value: 'http://{{ required "flowrouteSMS.tracing.endpointService is required when tracing is enabled" $settings.tracing.endpointService }}.{{ required "flowrouteSMS.tracing.endpointNamespace is required when tracing is enabled" $settings.tracing.endpointNamespace }}.svc.{{ default "cluster.local" $.Values.cluster.domain }}:{{ $settings.tracing.endpointPort }}'
           - name: 'OTEL_EXPORTER_OTLP_PROTOCOL'
