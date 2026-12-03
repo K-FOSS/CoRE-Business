@@ -111,7 +111,7 @@ Gateway flow record while the call is active. Consult the carrier record for
 the upstream cancellation. These end-to-end checks require a new live call
 after the chart is deployed.
 
-The active [AVoIP ApplicationSet](https://slop.writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Business/AVoIP.yaml)
+The active [AVoIP ApplicationSet](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Business/AVoIP.yaml)
 keeps the carrier Kamailio inter-site SIPS link to YVR. The Admin catalog
 routes both inbound DIDs to YVR, currently to extensions `67` and `66`.
 Kamailio authenticates and validates managed DID handoffs against both sites'
@@ -172,7 +172,7 @@ and does not widen the inter-site peer authorization.
 The existing Vault mTLS `clientIdentity` configuration supplies both
 certificates; no new key or Secret is added. Deployment ownership, cluster
 selection, namespace and Lovely value merge are defined by the
-[AVoIP ApplicationSet](https://slop.writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Business/AVoIP.yaml).
+[AVoIP ApplicationSet](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Business/AVoIP.yaml).
 The chart defaults leave inter-site routing and the IVR disabled with empty
 peer lists. Keep the peer values at the owning ApplicationSet
 layer.

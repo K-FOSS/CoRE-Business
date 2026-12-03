@@ -16,7 +16,7 @@ not create a `ZoneDelegation` or change parent-zone DNS records. See the
 [K8GB resource reference](https://www.k8gb.io/latest/resource_ref/) and
 [dynamic zone documentation](https://www.k8gb.io/latest/dynamic_zones/).
 
-[The Ambient ApplicationSet](https://slop.writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Business/Tools/Ambient.yaml)
+[The Ambient ApplicationSet](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Business/Tools/Ambient.yaml)
 explicitly selects the DC1 and Home1 bare-metal infrastructure clusters,
 injects environment and site metadata through Lovely, and deploys into
 `core-prod`. The image is pinned to Moodist v3.0.0's multi-architecture OCI

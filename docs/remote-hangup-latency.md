@@ -52,7 +52,7 @@ response, and they do not generalize to the failed calls below.
 An earlier call reportedly had both endpoints originate BYEs and FreeSWITCH
 acknowledged the incoming BYE after about 7.13 seconds. That is consistent
 with a PBX/signaling-boundary investigation, but does not prove the cause.
-The separate WebRTC Call-ID `ipr2liv6jgg17ldgec7t` has not been correlated to
+The separate WebRTC Call-ID has not been correlated to
 the carrier-leg trace and must not be treated as the same call.
 
 ## Live reproduction: 2026-10-17
@@ -60,9 +60,9 @@ the carrier-leg trace and must not be treated as the same call.
 During a user-placed outbound call ended by the remote party, read-only logs
 provided this correlation:
 
-- Carrier-leg SIP Call-ID: `c5a1b8af-44a1-1240-84ab-000000000000`.
-- Asterisk linked ID: `avoip-asterisk-1792223218.326`.
-- Browser Call-ID: `hc2osg3kc91nlpd0t6eh`.
+- Carrier-leg SIP Call-ID.
+- Asterisk linked ID.
+- Browser Call-ID.
 - The FreeSWITCH carrier and Asterisk channel UUIDs were
   `a255e341-bb6a-4c2f-abff-f34c72f0e0fb` and
   `282f3665-8ccf-431b-8b24-457ff6ae6df3`, respectively.
@@ -290,7 +290,7 @@ Kamailio, FreeSWITCH, and Asterisk. Carrier-leg SIP Call-ID was
 | FreeSWITCH logs both bridge legs hanging up | 08:19:10.878 | Both channels `NORMAL_CLEARING` |
 | Carrier Kamailio receives the BYE response | 08:19:10.885 | 200 OK, same Call-ID and CSeq |
 | Asterisk observes teardown | 08:19:10.887–.890 | SIP 200 OK and Q.850 cause 16 / Normal Clearing |
-| Asterisk originates browser-leg BYE | 08:19:10.894 | Separate browser Call-ID `f7mq2tavdaio8sieg7dp`, CSeq `6720 BYE` |
+| Asterisk originates browser-leg BYE | 08:19:10.894 | Separate browser Call-ID, CSeq `6720 BYE` |
 | WebSocket Kamailio forwards BYE to browser | 08:19:10.896–.899 | WSS flow target restored; relay queued |
 | WebSocket Kamailio receives browser 200 OK | 08:19:10.913 | Same browser Call-ID and BYE CSeq |
 
@@ -323,8 +323,7 @@ previously successful dialplan gateway. These observations are why the
 dedicated gateway must not be retained without a verified inbound dialog
 route.
 
-For carrier Call-ID `c227041c-44a6-1240-a7b8-000000000000` and Asterisk linked
-ID `avoip-asterisk-1792225789.340`:
+For a carrier Call-ID and Asterisk linked ID:
 
 | Event | UTC | Evidence |
 | --- | ---: | --- |
@@ -335,8 +334,7 @@ ID `avoip-asterisk-1792225789.340`:
 | FreeSWITCH originates its own carrier-leg BYE | 08:30:44.110 | CSeq `121559103 BYE` |
 | Flowroute-facing Kamailio receives 481 | 08:30:44.248 | Same Call-ID; carrier dialog had already timed out the incoming BYE |
 
-For separate carrier Call-ID `1ad115c5-44a8-1240-a7b8-000000000000` and
-Asterisk linked ID `avoip-asterisk-1792225938.342`:
+For a separate carrier Call-ID and Asterisk linked ID:
 
 | Event | UTC | Evidence |
 | --- | ---: | --- |
@@ -393,10 +391,8 @@ delay or for the separate Contact transport defect.
 ### Latest successful but delayed remote hangup: 2026-10-17 08:38 UTC
 
 This is a separate call from the failed example above. Its carrier dialog was
-Call-ID `ebe4f39e-44a8-1240-a7b8-000000000000`; the browser dialog was
-`ogqlm3d4t6kpcmaik93o`. Asterisk correlated them to linked ID
-`avoip-asterisk-1792226288.346` and origin unique ID
-`avoip-asterisk-1792226288.347`. The dialogs have different Call-IDs as
+The carrier and browser dialogs were separate. Asterisk correlated them to
+linked and origin unique IDs. The dialogs have different Call-IDs as
 expected across the B2BUAs.
 
 | Event | UTC | Evidence |
@@ -456,10 +452,8 @@ reconciled, so it is not a post-rollback validation.
 
 ### Latest post-rollback failure: 2026-10-17 08:43 UTC
 
-Carrier Call-ID `a3936ec1-44a9-1240-00b2-000000000000` and browser
-Call-ID `ogqlmjuopih7lub1lpnq` are separate dialogs. Asterisk correlated them
-to linked ID `avoip-asterisk-1792226596.355` and origin unique ID
-`avoip-asterisk-1792226596.356`. The failed carrier BYE and the later browser
+Carrier and browser Call-IDs are separate dialogs. Asterisk correlated them
+to linked and origin unique IDs. The failed carrier BYE and the later browser
 BYE / FreeSWITCH BYE are separate transactions:
 
 | Event | UTC | Evidence |
@@ -631,7 +625,7 @@ FreeSWITCH-to-carrier in-dialog route and response path worked for that
 dialog. It does not establish behavior for a different dialog or the reverse
 direction.
 
-For carrier Call-ID `6f058f39-44ad-1240-38a7-000000000000`, the observed
+For the observed carrier Call-ID, the observed
 Flowroute BYE had CSeq `37520`, From-tag `gK04d16d5e`, and To-tag
 `7UBgHSKpeU24S`. Carrier Kamailio logged receipt at 09:10:40.628, then the
 internal tier restored the dialog and selected the FreeSWITCH owner
@@ -732,7 +726,7 @@ pod recovered. The Asterisk linkedid was
 `avoip-asterisk-1792229177.406`. FreeSWITCH logged the selected route at
 09:26:17.903 UTC: gateway `flowroute-tls`, profile `flowroute`, transport
 TLS, and FreeSWITCH UUID `00198f9f-f136-424b-a498-f27ea02ee35b`. The carrier
-dialog Call-ID was `a5f1f58d-44ae-1240-38a7-000000000000`; the browser dialog
+The carrier dialog Call-ID was omitted; the browser dialog
 has a separate Call-ID.
 
 At 09:27:13.543 UTC, the internal Kamailio pod

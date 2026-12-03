@@ -62,8 +62,8 @@ ledgers when work begins; do not clone their rows here.
 - **Failure / rollback:** Documentation-only correction; retain prior text in
   Git history. Do not adjust operational values as part of this milestone.
 - **Evidence:** [AI README](AI/README.md), [AI values](AI/values.yaml),
-  [AI owner](https://slop.writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Business/Tools/AI.yaml),
-  [AINode2 owner](https://slop.writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Business/Tools/AINode2.yaml).
+  [AI owner](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Business/Tools/AI.yaml),
+  [AINode2 owner](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Business/Tools/AINode2.yaml).
 - **Details:** [AI phase 0](AI/TODO.md#phase-0--inventory-and-baseline)
 
 ### VOICE-000 — Establish voice-AI safety and media baseline
@@ -86,7 +86,7 @@ ledgers when work begins; do not clone their rows here.
   unresolved.
 - **Evidence:** [AVoIP tracker](AVoIP/TODO.md),
   [SIP plan](AVoIP/docs/SIP-STATEFUL-HA.md),
-  [AVoIP owner](https://slop.writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Business/AVoIP.yaml).
+  [AVoIP owner](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Business/AVoIP.yaml).
 - **Details:** [AI AVoIP plan](AI/PLAN.md#13-avoip-caller-audio-processing)
 
 ### OPS-001 — Define a common service operational baseline

@@ -155,9 +155,9 @@ API uses the same PostgreSQL records for conversations and sends through
 Flowroute with separate Vault sourced credentials. The service uses the
 current global PSQL provider; YXL's User connection URI instead targets its
 site-local PGPool frontend to that global cluster. These layers are owned by the
-[AVoIP ApplicationSet](https://slop.writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Business/AVoIP.yaml),
-[PostgreSQL ApplicationSet](https://slop.writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Storage/PSQL.yaml),
-and [User implementation](https://slop.writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Operations/SSO/User).
+[AVoIP ApplicationSet](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Business/AVoIP.yaml),
+[PostgreSQL ApplicationSet](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Storage/PSQL.yaml),
+and [User implementation](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Operations/SSO/User).
 `AVoIP Admins` desired state declares the `voip@` aliases on `snd.fyi`,
 `resolvemy.host` and `writemy.codes` as separate Authentik LDAP group attribute
 values; reconciliation retains its existing shared SMS number attributes.
@@ -165,19 +165,19 @@ Postfix still requires an LDAP-backed lookup to confirm that these values are
 visible through the deployed Outpost.
 
 The active, multi-site [Mail chart](../Mail/README.md), owned by the
-[Mail ApplicationSet](https://slop.writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Business/Mail.yaml),
+[Mail ApplicationSet](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Business/Mail.yaml),
 uses the current
-[`mylogin.space` User XRD](https://slop.writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Operations/SSO/User/templates/User/UserResourceDef.yaml)
+[`mylogin.space` User XRD](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Operations/SSO/User/templates/User/UserResourceDef.yaml)
 to provision Maddy's PostgreSQL database and S3 service account. Its merge
 generator targets the approved `dc1-k3s-node1`, `core-dc1-talos-prod` and
 `core-home1-talos-prod` clusters. Lovely injects each cluster's DNS domain,
 LDAP endpoint, site-local PostgreSQL and Dragonfly endpoints, and PostgreSQL/S3
 provider names into Maddy, Postfix, Dovecot and Rspamd. Those dependencies are
 defined by the
-[PostgreSQL ApplicationSet](https://slop.writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Storage/PSQL.yaml),
-[storage base ApplicationSet](https://slop.writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Storage/Base.yaml),
+[PostgreSQL ApplicationSet](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Storage/PSQL.yaml),
+[storage base ApplicationSet](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Storage/Base.yaml),
 and
-[Dragonfly ApplicationSet](https://slop.writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Storage/Dragonfly/CoRE.yaml).
+[Dragonfly ApplicationSet](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Storage/Dragonfly/CoRE.yaml).
 Dragonfly credentials remain platform-managed and are rendered into Rspamd's
 configuration by External Secrets rather than committed to this repository.
 The checked-in values remain DC1 K3s defaults; validate a render with every
@@ -208,7 +208,7 @@ Secret consumed by Nextcloud. The Workspace uses an `Orphan` deletion policy,
 so permanent removal requires explicit service-account revocation.
 
 Nextcloud Talk's high-performance backend is deployed from the AVoIP chart on
-Home1/YVR, alongside Office. The [AVoIP ApplicationSet](https://slop.writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Business/AVoIP.yaml)
+Home1/YVR, alongside Office. The [AVoIP ApplicationSet](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Business/AVoIP.yaml)
 owns the signaling Gateway route and public TURN/media LoadBalancer. The
 same ApplicationSet supplies the complete
 [named Kamailio instance list](../AVoIP/README.md#named-kamailio-instances)
@@ -233,7 +233,7 @@ and keeps inbound DIDs on Kamailio; the existing carrier path continues to ancho
 RTPEngine. FreeSWITCH includes its configured outbound codec preferences on
 the Flowroute leg so G.711 can be negotiated when the SIP Core leg uses a
 different codec. The private registrar remains disabled in the
-[AVoIP ApplicationSet](https://slop.writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Business/AVoIP.yaml).
+[AVoIP ApplicationSet](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Business/AVoIP.yaml).
 For the YVR public IVR callback, Kamailio checks the main voice DID against
 the provider's verified E.164 caller ID list after normalizing an 11-digit
 FreeSWITCH From user; see the [SIP Core callback route](../AVoIP/docs/SIPCORE-HASS.md).
@@ -254,7 +254,7 @@ The AVoIP chart also mounts a retained, cluster-local RWX sound library into
 enabled Asterisk and FreeSWITCH workloads and serves a browser recorder/editor
 under Homer's hostname. The [sound library guide](../AVoIP/docs/avoip/sound-library.md)
 documents the Authentik group, WAV format, PBX file paths and retained-volume
-behavior; the [AVoIP ApplicationSet](https://slop.writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Business/AVoIP.yaml)
+behavior; the [AVoIP ApplicationSet](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Business/AVoIP.yaml)
 selects the production clusters and existing StorageClass values.
 The active YXL DIDs cross the authenticated inter-site link to their
 Admin-selected YVR destinations; see the [phone tree](../AVoIP/docs/PHONE-TREE.md).
@@ -314,12 +314,19 @@ resource and remaining scheduling constraints match.
 [SnapOtter conversions](../Tools/Conversions/README.md) uses BJW-S Common 5.0.1
 for a non-root workload, Service, retained Longhorn PVC and private
 Authentik-secured Gateway API route at `conotter.mylogin.space`. It is owned by
-the [Conversions ApplicationSet](https://github.com/K-FOSS/CoRE-Backplane/blob/main/Apps/Business/Tools/Conversions.yaml),
+the [Conversions ApplicationSet](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Business/Tools/Conversions.yaml),
 which selects `core-home1-talos-prod`, deploys to `core-prod` and renders with
 Lovely. The ApplicationSet injects `cluster.name`, `datacenter` and `region`,
 and preserves resources on deletion.
 
-Following GPUStack in the [AI ApplicationSet](https://github.com/K-FOSS/CoRE-Backplane/blob/main/Apps/Business/Tools/AI.yaml),
+The chart pins [SnapOtter 2.3.0](https://github.com/snapotter-hq/SnapOtter/releases/tag/v2.3.0)
+to its multi-platform image digest. This release fixes six security
+advisories, including one high-severity issue. PostgreSQL currently uses the
+User claim's single database-owner role for runtime and migrations; the
+upstream-supported separate migration URL is not configured because this
+deployment does not provision a second database identity.
+
+Following GPUStack in the [AI ApplicationSet](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Business/Tools/AI.yaml),
 the chart automates an Authentik OAuth2 provider/application, `SnapOtter Users`
 group and entitlement bindings through a Crossplane Terraform Workspace.
 Generated OIDC credentials go directly to a connection Secret. SSO creates
@@ -327,16 +334,18 @@ ordinary users with email auto-linking disabled; local login remains
 available for recovery. A CoRE User claim provisions the PostgreSQL role and
 owned database using the selected site's `psql-<datacenter>-<region>`
 providers. The app uses the matching `psql-local` endpoint from the
-[PostgreSQL ApplicationSet](https://github.com/K-FOSS/CoRE-Backplane/blob/main/Apps/Storage/PSQL.yaml).
+[PostgreSQL ApplicationSet](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Storage/PSQL.yaml).
 Missing site identity fails rendering. An ExternalSecret reads the selected
 site's Dragonfly password from `corevault-rootsecrets` at
 `Storage/DragonFly/CoRE/<region>/<datacenter>/<cluster.name>/Creds`, as published
-by the [Dragonfly ApplicationSet](https://github.com/K-FOSS/CoRE-Backplane/blob/main/Apps/Storage/Dragonfly/CoRE.yaml).
+by the [Dragonfly ApplicationSet](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Storage/Dragonfly/CoRE.yaml).
 It builds a TLS URL on logical database 152 and Reloader restarts the workload
 on Secret changes. All BullMQ pools use the `{snapotter}` hashtag for the
 shared server's existing hashtag locking. The separate `snapotter-runtime`
-Secret now only supplies bootstrap-password and cookie-secret fields by
-default. Logical database selection does not isolate shared credentials;
+Secret is now generated once by External Secrets' Password generator with
+distinct immutable bootstrap-password and cookie-secret values, retained
+independently of the ExternalSecret owner. Logical database selection does not
+isolate shared credentials;
 queue compatibility and recovery must be verified after reconciliation.
 
 See the component README for provisioning, allowed/denied SSO verification,
@@ -384,7 +393,7 @@ discovery after reconciliation.
 ## Active Fediverse social stack
 
 [Fediverse social](../Social/Fediverse/README.md) is the repository's federated-
-social stack. Its current production component runs the official Mastodon image
+social stack. Its current production components run the official Mastodon image
 with BJW-S Common 5.0.1, separate web, streaming and Sidekiq Deployments, a
 migration hook, and a public Gateway API HTTPRoute. It is live
 at `mastodon.mylogin.space` and owned
@@ -415,11 +424,31 @@ generated once, pushed to Vault and restored through External Secrets.
 `OMNIAUTH_ONLY` defaults to true, so group
 membership and email-verification policy must be reviewed before exposing the
 public route.
+Tranquil PDS is also live at `tranquil-pds.mylogin.space` on the pinned
+`v0.8.0` image, with its User-managed PostgreSQL database, S3 blob storage,
+Valkey-compatible cache, and Authentik OIDC route.
+Mastodon uses the site PostgreSQL pooling endpoint and a bounded per-process
+connection pool. Its 4.2+ read-replica support is exposed as an opt-in chart
+value and remains disabled until the storage layer publishes a hot-replica
+endpoint; Synapse/MAS and Tranquil remain on their supported primary database
+paths. Tranquil’s SQLx pool is bounded per replica, but its current release has
+no separate read-only pool.
+Mastodon web and Sidekiq use per-pod Ruby Prometheus exporter sidecars, while
+streaming exposes native metrics; Prometheus Operator monitors scrape all
+three, and the chart provides a dashboard ConfigMap for Grafana's syncer.
+Mastodon web and Sidekiq export 10-percent sampled OpenTelemetry traces to the
+site-local Alloy OTLP/HTTP receiver, which forwards them to Tempo.
+The pinned Glitch-soc Mastodon 5.0.0 image uses the configured 5,000-character
+`MAX_TOOT_CHARS` post limit. The chart runs pre-deployment database migrations,
+updates the web, streaming and Sidekiq workloads, then runs post-deployment
+migrations. Back up PostgreSQL before reconciliation.
+Web replicas prefer spreading across nodes but may schedule three or more pods
+on one node when needed; streaming retains required anti-affinity.
 
 ## Repository status
 
 The live [openGym chart](../Personal/Fitness/README.md) is owned by the
-[Fitness ApplicationSet](https://slop.writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Business/Personal/Fitness.yaml).
+[Fitness ApplicationSet](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Business/Personal/Fitness.yaml).
 It deploys through Lovely to `core-fitness-prod` on
 `core-home1-talos-prod`, with a Gateway API route at `gym.mylogin.space`,
 retained Longhorn data and a legacy exercise-media claim, and Authentik

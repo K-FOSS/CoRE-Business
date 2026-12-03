@@ -8,7 +8,7 @@ unless a site enables it and provisions a mailbox PIN. See
 [voicemail](VOICEMAIL.md) for its routing and storage requirements.
 
 The chart defaults Asterisk and FreeSWITCH to disabled. The active
-[AVoIP ApplicationSet](https://slop.writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Business/AVoIP.yaml)
+[AVoIP ApplicationSet](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Business/AVoIP.yaml)
 enables both at DC1/YXL and Home1/YVR and supplies a separate voice and fax
 DID at each site. The `dc1-k3s-node1` spoke does not enable either workload.
 
@@ -83,7 +83,7 @@ existing rejection behavior.
 Verify a new inbound bridge failure by its `AVoIP inbound bridge failed` log,
 carrier `200 OK`/ACK, GG RTP playback, and normal BYE. Also verify a successful
 handoff ends without GG. Reconcile the dialplan ConfigMap through the
-[AVoIP ApplicationSet](https://slop.writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Business/AVoIP.yaml)
+[AVoIP ApplicationSet](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Business/AVoIP.yaml)
 and allow the existing Reloader rollout to finish on both FreeSWITCH replicas.
 Setting the flag to `false` restores the earlier failure handling after the
 same reconciliation; no persistent data or external resources are removed.
@@ -257,7 +257,7 @@ The following are no longer configured by this chart:
 - Vosk and Mycroft/OVOS speech services.
 
 Speech integration remains a separate planned connection to the shared
-[AI ApplicationSet](https://slop.writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Business/Tools/AI.yaml),
+[AI ApplicationSet](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Business/Tools/AI.yaml),
 where Wyoming, GPUStack, and Speaches are deployed.
 
 ## Validation checklist

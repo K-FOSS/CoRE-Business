@@ -2,7 +2,7 @@
 
 This runbook covers the YVR/Home1 native TLS phone path alongside the
 PostgreSQL-backed Kamailio registrar rollout. The owning deployment is the
-[AVoIP ApplicationSet](https://slop.writemy.codes/K-FOSS/CoRE-Backplane/src/branch/main/Apps/Business/AVoIP.yaml).
+[AVoIP ApplicationSet](https://writemy.codes/K-FOSS/CoRE-Backplane/src/branch/main/Apps/Business/AVoIP.yaml).
 Its Lovely-injected site values, not chart defaults, select the three-replica
 client-facing Kamailio instance, registrar, FreeSWITCH call control, and
 Asterisk voicemail. AVoIP Admin remains the operational configuration owner.
@@ -219,7 +219,7 @@ ghcr.io/kamailio/kamailio:6.1.4-bookworm` and
 ghcr.io/kamailio/kamailio:6.1.4-bookworm`, and
 `AVoIP/tests/sipcore-sdp-retransmission.py --runtime-image
 ghcr.io/kamailio/kamailio:6.1.4-bookworm` where Podman is available, plus Helm lint/template
-with the [AVoIP ApplicationSet](https://slop.writemy.codes/K-FOSS/CoRE-Backplane/src/branch/main/Apps/Business/AVoIP.yaml)
+with the [AVoIP ApplicationSet](https://writemy.codes/K-FOSS/CoRE-Backplane/src/branch/main/Apps/Business/AVoIP.yaml)
 `LOVELY_HELM_MERGE` values. The contact harness inspects the **received**
 post-TOPOS response; a pre-TOPOS dump is insufficient. Validate the generated
 Kamailio config with the pinned 6.1.4 parser. Keep raw SIP/SDP dumps disabled
@@ -264,6 +264,6 @@ negotiation—require the live checks above; static rendering does not prove a
 successful call.
 To roll back only the AVP compatibility change, set Home1's
 `freeswitchSipCoreAllowCryptoInAvp` site value to `false` in the owning
-[AVoIP ApplicationSet](https://slop.writemy.codes/K-FOSS/CoRE-Backplane/src/branch/main/Apps/Business/AVoIP.yaml),
+[AVoIP ApplicationSet](https://writemy.codes/K-FOSS/CoRE-Backplane/src/branch/main/Apps/Business/AVoIP.yaml),
 publish and scoped-sync the resulting FreeSWITCH ConfigMap and Deployment.
 The previous immediate 488 may return for Groundwire's mixed AVP/SAVP offer.

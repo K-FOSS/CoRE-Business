@@ -8,7 +8,7 @@ catalog. Missing or expired snapshots and unknown DIDs fail closed.
 Do not enable routing merely to obtain the management interface.
 
 The owner is the existing
-[AVoIP ApplicationSet](https://slop.writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Business/AVoIP.yaml).
+[AVoIP ApplicationSet](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Business/AVoIP.yaml).
 It supplies named carrier/private/WebSocket instances and site values. Both
 `core-home1-talos-prod` (YVR/Home1) and `core-dc1-talos-prod` (YXL/DC1) run
 FreeSWITCH. See [the current architecture](avoip/architecture.md),
@@ -46,8 +46,8 @@ PushSecret; each site imports it with ExternalSecret. `avoipAdmin.primaryRegion`
 and `databaseRemoteKey` select this publication, defaulting to YVR and
 `AVoIP/Admin/Database`. Only the primary publishes. Do not resolve or print URI
 contents. Database lifecycle remains with the platform
-[User Composition](https://slop.writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Operations/SSO/User/templates/User/UserComposition.yaml)
-and [PostgreSQL owner](https://slop.writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Storage/PSQL.yaml).
+[User Composition](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Operations/SSO/User/templates/User/UserComposition.yaml)
+and [PostgreSQL owner](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Storage/PSQL.yaml).
 A separate generated site token authenticates routing; database passwords are
 not handed to Kamailio. Vault, ESO generators, the existing User/XUser and
 PostgreSQL grants must be ready before admin pods can become ready.
@@ -435,8 +435,8 @@ at both sites; the existing WebSocket LF-heartbeat image remains separate.
 See [the UI fixtures](UI-DESIGN.md#reproducible-browser-fixtures) for browser
 coverage and remaining accessibility acceptance.
 
-Image publication is tracked in the [SMS build](https://slop.writemy.codes/CoRE/CoRE-Business/actions/runs/54)
-and [managed Kamailio build](https://slop.writemy.codes/CoRE/CoRE-Business/actions/runs/51).
+Image publication is tracked in the [SMS build](https://writemy.codes/CoRE/CoRE-Business/actions/runs/54)
+and [managed Kamailio build](https://writemy.codes/CoRE/CoRE-Business/actions/runs/51).
 Chart defaults leave administration and managed routing disabled. The owning
 Backplane ApplicationSet explicitly enables administration on YVR and YXL,
 keeps SMS in YVR, and leaves managed SIP routing disabled. The original design
@@ -465,7 +465,7 @@ move or reset that state. No state migration or application recreation is intend
 The admin Workspace initializes with `-reconfigure -upgrade` so cached Terraform metadata
 uses this unchanged backend after the provider split; it does not migrate state.
 
-Deployment verification: [SMS image build 57](https://slop.writemy.codes/CoRE/CoRE-Business/actions/runs/57)
+Deployment verification: [SMS image build 57](https://writemy.codes/CoRE/CoRE-Business/actions/runs/57)
 completed successfully for source `c5257a676f01a38340791bb752ef95575eee7aaa`.
 The chart pins all four images by digest. Explicit Envoy identity-header forwarding
 restored inbox number visibility, confirmed by the signed-in user. Managed SIP

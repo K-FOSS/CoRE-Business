@@ -252,7 +252,7 @@ digest. The Home1 override is enabled on all three `internal-websocket`
 replicas with the published image pinned by tag and digest in the owning
 [CoRE-Backplane AVoIP ApplicationSet](https://github.com/K-FOSS/CoRE-Backplane/blob/main/Apps/Business/AVoIP.yaml).
 The deployed image is
-`slop.writemy.codes/core/core-business/kamailio-lf-heartbeat:6.1.4-lf-heartbeat-5264324a63deaa38db2d0bba0d973d8296683899@sha256:5eb5f47706f13edd4a9db90b1670c12c2354476d7eff8c08e748876cadec3545`.
+`writemy.codes/core/core-business/kamailio-lf-heartbeat:6.1.4-lf-heartbeat-5264324a63deaa38db2d0bba0d973d8296683899@sha256:5eb5f47706f13edd4a9db90b1670c12c2354476d7eff8c08e748876cadec3545`.
 The ordinary `internal` private-SBC and carrier instances keep their existing
 image.
 
@@ -498,7 +498,7 @@ part of this verification.
 On 2026-10-10, the patched image was enabled on Home1's separate
 `internal-websocket` StatefulSet through the owning ApplicationSet. The
 published Home1 deployment commit is
-[`f8abd3e53869e6779d8fb023b60104a0720a6102`](https://slop.writemy.codes/CoRE/CoRE-Backplane/commit/f8abd3e53869e6779d8fb023b60104a0720a6102).
+[`f8abd3e53869e6779d8fb023b60104a0720a6102`](https://writemy.codes/CoRE/CoRE-Backplane/commit/f8abd3e53869e6779d8fb023b60104a0720a6102).
 Argo CD reported the Home1 AVoIP application Synced and Healthy. All three
 StatefulSet pods were Ready on image digest
 `sha256:5eb5f47706f13edd4a9db90b1670c12c2354476d7eff8c08e748876cadec3545`,
