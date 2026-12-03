@@ -31,6 +31,9 @@
 {{- end }}
 {{- if .Values.bluesky.enabled }}
 {{- $_ := required "bluesky.hostname is required when Bluesky is enabled" .Values.bluesky.hostname -}}
+{{- if .Values.bluesky.web.enabled }}
+{{- $_ := required "bluesky.web.pdsHost is required when the Bluesky web client is enabled" .Values.bluesky.web.pdsHost -}}
+{{- end }}
 {{- if not .Values.bluesky.existingSecret }}
 {{- end }}
 {{- if not (regexMatch "^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$" .Values.bluesky.hostname) }}
@@ -723,6 +726,7 @@ controllers:
           command: ['/usr/bin/bskyweb']
           args: ['serve']
           env:
+            ATP_PDS_HOST: {{ .Values.bluesky.web.pdsHost | quote }}
             ATP_APPVIEW_HOST: {{ .Values.bluesky.web.appviewHost | quote }}
             HTTP_ADDRESS: ':8100'
             GOLOG_LOG_LEVEL: 'info'

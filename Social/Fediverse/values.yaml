@@ -270,6 +270,7 @@ bluesky:
   web:
     enabled: true
     hostname: 'bsky.mylogin.space'
+    pdsHost: 'https://tranquil-pds.mylogin.space'
     appviewHost: 'https://api.bsky.app'
     image:
       repository: 'docker.io/itaru2622/bluesky-social-app'
