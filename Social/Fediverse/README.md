@@ -53,7 +53,7 @@ PDS Deployment, Service, retained Longhorn PVC and public HTTPRoute are kept
 under the separate `bluesky` values subtree. The PDS uses SQLite and site-local
 S3. By default, its JWT and PLC rotation secrets are generated once, pushed to
 Vault and pulled back into the runtime Secret; its admin password comes from the
-generated `password` in the Bluesky [mylogin.space User XRD](https://slop.writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Operations/SSO/User/templates/User/UserResourceDef.yaml)
+generated `password` in the Bluesky [mylogin.space User XRD](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Operations/SSO/User/templates/User/UserResourceDef.yaml)
 connection Secret. Set `bluesky.existingSecret` to retain the legacy complete
 Secret override. It does not use Mastodon’s PostgreSQL, Redis, Authentik or
 migration configuration; those remain scoped to the Mastodon path.
@@ -118,7 +118,7 @@ and [retry](https://gateway-api.sigs.k8s.io/geps/gep-1731/) specifications.
 
 ## Ownership and activation
 
-The active owner is the [Fediverse ApplicationSet](https://slop.writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Business/Social/Fediverse.yaml)
+The active owner is the [Fediverse ApplicationSet](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Business/Social/Fediverse.yaml)
 in CoRE-Backplane. Its merge generator selects `core-home1-talos-prod` when the
 cluster has tenant `core.mylogin.space`, bare-metal infrastructure and region
 `yvr`; it renders this repository at `targetRevision: HEAD` with the
@@ -130,9 +130,9 @@ provider names. `examples/site.yaml` mirrors those production merge values for
 local rendering; it contains no credentials.
 
 The PostgreSQL and object-storage prerequisites are owned by the
-[storage PostgreSQL ApplicationSet](https://slop.writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Storage/PSQL.yaml)
-and [storage base ApplicationSet](https://slop.writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Storage/Base.yaml).
-The claim follows the current [mylogin.space User XRD](https://slop.writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Operations/SSO/User/templates/User/UserResourceDef.yaml).
+[storage PostgreSQL ApplicationSet](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Storage/PSQL.yaml)
+and [storage base ApplicationSet](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Storage/Base.yaml).
+The claim follows the current [mylogin.space User XRD](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Operations/SSO/User/templates/User/UserResourceDef.yaml).
 Those prerequisites must be healthy before the application can become ready:
 the `User` claim creates the `mastodon_production` database and
 `mastodon-media` bucket, then writes PostgreSQL/S3 connection material to
@@ -152,7 +152,7 @@ all of these resources rather than against `templates/` in isolation.
 ## Secrets and identity
 
 No credentials are generated in Helm values. Following the [Backplane Dragonfly
-secret pattern](https://slop.writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Storage/Dragonfly/CoRE/templates),
+secret pattern](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Storage/Dragonfly/CoRE/templates),
 External Secrets uses a `Password` generator and a `CreatedOnce` generator-backed
 ExternalSecret to create a one-time bootstrap Secret containing Mastodon
 `SECRET_KEY_BASE` and `OTP_SECRET`. PushSecret persists them to the configured
@@ -163,6 +163,9 @@ pair to a namespace-local bootstrap Secret, and PushSecret persists that pair
 to the same Vault record. External Secrets then recreates the runtime Secret
 from Vault. The Vault record uses
 `Social/Fediverse/<region>/<datacenter>/<cluster>/Mastodon` by default.
+The bootstrap Job addresses the Kubernetes API through
+`kubernetes.default.svc.<cluster-domain>` so it resolves with the site's
+injected DNS configuration without depending on a search suffix.
 The same one-shot bootstrap runs Mastodon’s `db:encryption:init` task and
 stores `ACTIVE_RECORD_ENCRYPTION_DETERMINISTIC_KEY`,
 `ACTIVE_RECORD_ENCRYPTION_KEY_DERIVATION_SALT`, and
@@ -170,7 +173,7 @@ stores `ACTIVE_RECORD_ENCRYPTION_DETERMINISTIC_KEY`,
 never be regenerated for an existing database.
 
 The Dragonfly password is pulled from the site-local path published by the
-[CoRE Dragonfly chart](https://slop.writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Storage/Dragonfly/CoRE):
+[CoRE Dragonfly chart](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Storage/Dragonfly/CoRE):
 `Storage/DragonFly/CoRE/<region>/<datacenter>/<cluster>/Creds`. No runtime
 Secret values belong in Git. Mastodon web, streaming and Sidekiq pods watch the
 runtime S3 credentials Secret named by `mastodon.user.s3CredentialsSecretName`
@@ -194,6 +197,8 @@ Mastodon derives `SMTP_FROM_ADDRESS` as `<mastodon.user.username>@mail.mylogin.s
 Its post limit is set to 5,000 characters through the Glitch-soc
 `MAX_TOOT_CHARS` setting, which is consumed by the pinned
 [status length validator](https://github.com/glitch-soc/mastodon/blob/v5.0.0/app/validators/status_length_validator.rb).
+The chart sets `MAX_PROFILE_FIELDS` to eight total profile metadata fields,
+allowing more external social links than Mastodon's default four-field limit.
 It uses Authentik's OIDC `preferred_username` claim as the external
 identity key, while email and profile data come from the `email` and `profile`
 scopes. It reuses the User claim's LDAP username and password for SMTP
@@ -212,7 +217,7 @@ under `mastodon.concurrency`. This limits application-side
 connection fan-out while the site-local `psql-local...` endpoint supplies the
 shared transaction-pooling layer. The value must be sized with the number of
 replicas and the PostgreSQL/PGPool capacity in the owning
-[PostgreSQL ApplicationSet](https://slop.writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Storage/PSQL.yaml).
+[PostgreSQL ApplicationSet](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Storage/PSQL.yaml).
 
 Mastodon 4.2 and newer can route eligible reads to a hot PostgreSQL replica.
 Set `mastodon.psql.replica.enabled`, `host`, and `database` in the owning
@@ -281,8 +286,8 @@ behavior. Tranquil's SQLx pool can open up to ten connections per replica, so
 four replicas can use up to 40 application connections through the shared
 PostgreSQL pooler.
 
-The current resource starting points are 250m CPU/1Gi memory requested and
-1 CPU/2Gi limited for web; 100m/128Mi requested and 1 CPU/512Mi limited for
+The current resource starting points are 500m CPU/2Gi memory requested and
+2 CPU/4Gi limited for web; 100m/128Mi requested and 1 CPU/512Mi limited for
 streaming; 100m CPU/1Gi memory requested and 4Gi memory limited for Sidekiq;
 and 100m/128Mi requested and 500m/512Mi limited for Tranquil. Tranquil's socat
 sidecar requests 10m/32Mi and is limited to 100m/64Mi. Sidekiq stays at three
@@ -329,8 +334,8 @@ Mastodon web and Sidekiq also export OpenTelemetry traces to the site-local
 Glitch-soc initializes its [Ruby instrumentation and service names](https://github.com/glitch-soc/mastodon/blob/v5.0.0/config/initializers/opentelemetry.rb)
 when `OTEL_EXPORTER_OTLP_ENDPOINT` is present. The endpoint uses the
 ApplicationSet-injected cluster domain; central Alloy enriches and forwards
-the traces to Tempo. See the Backplane [Collectors ApplicationSet](https://slop.writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Observability/Collectors.yaml)
-and [Collectors stack](https://slop.writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Observability/Collectors/README.md).
+the traces to Tempo. See the Backplane [Collectors ApplicationSet](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Observability/Collectors.yaml)
+and [Collectors stack](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Observability/Collectors/README.md).
 The stack publishes the upstream Grafana [Mastodon Puma Stats dashboard](https://grafana.com/grafana/dashboards/23723-mastodon-puma-stats/)
 and [Mastodon Sidekiq Stats dashboard](https://grafana.com/grafana/dashboards/23724-mastodon-sidekiq-stats/)
 in a ConfigMap labeled `grafana_dashboard: 'true'`, which the repository
@@ -367,7 +372,7 @@ PostgreSQL is the durable application store and S3 is the durable media store.
 The 50Gi [`ReadWriteMany` Longhorn](https://longhorn.io/docs/1.12.1/nodes-and-volumes/volumes/rwx-volumes/) upload PVC is shared by web and Sidekiq
 replicas for transient files. It is created in `core-prod` before the wave-20
 Deployments using the Home1 `mastodon-upload-rwx` class from the
-[storage base ApplicationSet](https://slop.writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Storage/Base.yaml).
+[storage base ApplicationSet](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Storage/Base.yaml).
 That class sets `migratable: 'false'` for filesystem RWX use and must exist
 before the PVC is synced. The PVC does not replace S3 backups. Removing it from the chart
 allows Argo CD to prune it; deleting the owning ApplicationSet preserves managed

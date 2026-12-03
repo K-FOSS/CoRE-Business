@@ -22,6 +22,7 @@ gateway:
 mastodon:
   domain: ''
   maxTootChars: 5000
+  maxProfileFields: 8
   gateway:
     # The streaming endpoint uses long-lived SSE/WebSocket connections and
     # disables these route timeouts explicitly in the HTTPRoute template.
