@@ -525,7 +525,14 @@ kamailio:
     scheduling:
       nodeSelector: {}
       tolerations: []
-      affinity: {}
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: 'kubernetes.io/hostname'
+                    operator: NotIn
+                    values: ['laptop2', 'srv2']
       topologySpreadConstraints: []
     extraEnv: []
     services:

@@ -769,6 +769,14 @@ defaultPodOptions:
   automountServiceAccountToken: false
   labels:
     logs: loki-myloginspace
+  affinity:
+    nodeAffinity:
+      requiredDuringSchedulingIgnoredDuringExecution:
+        nodeSelectorTerms:
+          - matchExpressions:
+              - key: 'kubernetes.io/hostname'
+                operator: NotIn
+                values: ['laptop2', 'srv2']
 
 configMaps:
 {{- $routrResources := include "avoip.routr.common.values" . | fromYaml -}}
