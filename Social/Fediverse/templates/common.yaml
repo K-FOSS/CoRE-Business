@@ -957,7 +957,7 @@ controllers:
               secretKeyRef:
                 name: {{ .Values.tranquil.oidc.workspaceName | quote }}
                 key: 'OIDC_ISSUER_URL'
-          SSO_OIDC_NAME: {{ .Values.tranquil.oidc.displayName | quote }}
+          SSO_OIDC_DISPLAY_NAME: {{ .Values.tranquil.oidc.displayName | quote }}
           A_PDS_EMAIL_FROM_USERNAME:
             valueFrom:
               secretKeyRef:
