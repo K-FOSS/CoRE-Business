@@ -17,7 +17,7 @@ an operating target.
   the management API returns redacted capability summaries, never secrets or
   private account configuration. Disable a feature if permissions/rights expire.
 - Declare service identity with the platform
-  [User API](https://slop.writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Operations/SSO/User/README.md).
+  [User API](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Operations/SSO/User/README.md).
   Separate migration, evaluator, management and worker database/API roles.
   Evaluate [PostgreSQL RLS](https://www.postgresql.org/docs/current/ddl-rowsecurity.html)
   and pooled connection tenant-context reset; no runtime superuser/owner bypass.
@@ -82,15 +82,15 @@ place IDs and independently gathered records remain distinct from API content.
 
 ## Existing platform integration points
 
-The inspected [observability overview](https://slop.writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Observability/README.md)
+The inspected [observability overview](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Observability/README.md)
 describes collector, metrics, log and trace components. Reuse them where selected
 and healthy; no live ingestion test was performed here.
 
 | Signal | Existing owner and upstream |
 | --- | --- |
-| Metrics/discovery | [Collectors ApplicationSet](https://slop.writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Observability/Collectors.yaml), [Metrics ApplicationSet](https://slop.writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Observability/Metrics.yaml); [Prometheus](https://prometheus.io/), [instrumentation docs](https://prometheus.io/docs/practices/instrumentation/), [Mimir](https://grafana.com/oss/mimir/), [docs](https://grafana.com/docs/mimir/latest/) |
-| Structured logs | [Logs ApplicationSet](https://slop.writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Observability/Logs.yaml); [Loki](https://grafana.com/oss/loki/), [docs](https://grafana.com/docs/loki/latest/) |
-| Traces | [Traces ApplicationSet](https://slop.writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Observability/Traces.yaml); [Tempo](https://grafana.com/oss/tempo/), [docs](https://grafana.com/docs/tempo/latest/), [OpenTelemetry](https://opentelemetry.io/), [Go docs](https://opentelemetry.io/docs/languages/go/) |
+| Metrics/discovery | [Collectors ApplicationSet](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Observability/Collectors.yaml), [Metrics ApplicationSet](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Observability/Metrics.yaml); [Prometheus](https://prometheus.io/), [instrumentation docs](https://prometheus.io/docs/practices/instrumentation/), [Mimir](https://grafana.com/oss/mimir/), [docs](https://grafana.com/docs/mimir/latest/) |
+| Structured logs | [Logs ApplicationSet](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Observability/Logs.yaml); [Loki](https://grafana.com/oss/loki/), [docs](https://grafana.com/docs/loki/latest/) |
+| Traces | [Traces ApplicationSet](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Observability/Traces.yaml); [Tempo](https://grafana.com/oss/tempo/), [docs](https://grafana.com/docs/tempo/latest/), [OpenTelemetry](https://opentelemetry.io/), [Go docs](https://opentelemetry.io/docs/languages/go/) |
 | SIP correlation | Existing [Homer configuration and verification](../HOMER.md); [HOMER](https://www.sipcapture.org/), [source/docs](https://github.com/sipcapture/homer) |
 
 Use local collector endpoints supplied by Backplane; do not invent stable remote

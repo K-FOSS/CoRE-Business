@@ -4,9 +4,9 @@
 Proposed database identity `caller-intelligence` must be provisioned through a
 namespaced platform `User` claim, not an application-generated password or
 reuse of the SMS/voicemail database. Review the current
-[PostgreSQL owner](https://slop.writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Storage/PSQL.yaml),
-[User XRD](https://slop.writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Operations/SSO/User/templates/User/UserResourceDef.yaml)
-and [Composition](https://slop.writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Operations/SSO/User/templates/User/UserComposition.yaml)
+[PostgreSQL owner](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Storage/PSQL.yaml),
+[User XRD](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Operations/SSO/User/templates/User/UserResourceDef.yaml)
+and [Composition](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Operations/SSO/User/templates/User/UserComposition.yaml)
 again before implementation. No change to registrar, voicemail or SMS schemas. Use supported
 [PostgreSQL](https://www.postgresql.org/) features from its
 [versioned documentation](https://www.postgresql.org/docs/) for the installed release.

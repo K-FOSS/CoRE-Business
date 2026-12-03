@@ -12,7 +12,7 @@ dialstring from the browser.
 The feature is enabled with `avoipAdmin.bridgedCalls.enabled` and also requires
 managed routing and the existing private FreeSWITCH Event Socket integration.
 The default is disabled until the site ApplicationSet supplies those values.
-The owner is the existing [AVoIP ApplicationSet](https://slop.writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Business/AVoIP.yaml).
+The owner is the existing [AVoIP ApplicationSet](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Business/AVoIP.yaml).
 
 Calls are stored in PostgreSQL by the existing Admin schema initializer. Each
 row has an application UUID, owner, callback and extension identifiers, caller
@@ -50,8 +50,8 @@ are the source for these controls.
 ## Configuration
 
 Set the following in the site-owned values layer, after confirming the current
-storage and PostgreSQL ApplicationSets: [PostgreSQL](https://slop.writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Storage/PSQL.yaml)
-and the relevant [storage base](https://slop.writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Storage/Base.yaml).
+storage and PostgreSQL ApplicationSets: [PostgreSQL](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Storage/PSQL.yaml)
+and the relevant [storage base](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Storage/Base.yaml).
 
 ```yaml
 avoipAdmin:

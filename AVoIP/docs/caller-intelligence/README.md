@@ -34,7 +34,7 @@ teardown and media ownership remain the acceptance baseline.
 ## Delivery boundary and decisions
 
 Documentation lives beside [existing AVoIP architecture](../avoip/architecture.md).
-The separately discovered [CoRE-AVoIP repository](https://slop.writemy.codes/CoRE/CoRE-AVoIP)
+The separately discovered [CoRE-AVoIP repository](https://writemy.codes/CoRE/CoRE-AVoIP)
 contains only a README at the inspected revision. No repository migration is
 part of this design. Names of proposed resources and APIs are proposals, not
 claims about deployed services. There is no new deployment directory yet.

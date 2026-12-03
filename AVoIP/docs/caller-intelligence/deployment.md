@@ -1,7 +1,7 @@
 # Proposed deployment and multi-site architecture
 
 No manifests, resources or namespace changes accompany this design. The
-[AVoIP ApplicationSet](https://slop.writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Business/AVoIP.yaml)
+[AVoIP ApplicationSet](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Business/AVoIP.yaml)
 currently owns this rendering unit. A future implementation can add disabled
 Caller Intelligence values within `AVoIP`, retaining fleet ownership in
 Backplane; splitting into a separate Application requires an explicit ownership
@@ -43,22 +43,22 @@ remote inputs. There are no new remote resources in this documentation package.
 
 ## Platform data and identity dependencies
 
-- Reuse shared PostgreSQL through its [fleet owner](https://slop.writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Storage/PSQL.yaml),
+- Reuse shared PostgreSQL through its [fleet owner](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Storage/PSQL.yaml),
   not a chart-private database subchart. YVR hub/replicas and YXL pooler peers
   are desired-state inputs; determine actual writer endpoint, transaction routing,
   replication lag and failover fencing before migration or budget accounting.
-- Use the [User XRD](https://slop.writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Operations/SSO/User/templates/User/UserResourceDef.yaml)
-  and [Composition](https://slop.writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Operations/SSO/User/templates/User/UserComposition.yaml)
+- Use the [User XRD](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Operations/SSO/User/templates/User/UserResourceDef.yaml)
+  and [Composition](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Operations/SSO/User/templates/User/UserComposition.yaml)
   to declare `mylogin.space/v1alpha1` service identity with PostgreSQL enabled and
   a stable connection Secret. Review Authentik app/groups, User/XUser, provider
   role/database/grants and secret publication together. A web OIDC client is a
   separate application-access concern from the service's database credentials.
-- Follow [storage base ownership](https://slop.writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Storage/Base.yaml)
+- Follow [storage base ownership](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Storage/Base.yaml)
   for any retained local snapshots/PVCs; do not assume a default StorageClass
   or infer backup coverage from a PVC. A disposable snapshot can be regenerated,
   but fresh policy must arrive before enforcement on a new replica.
-- Use site-local TLS Dragonfly through its [owner](https://slop.writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Storage/Dragonfly/CoRE.yaml)
-  and update the [allocation registry](https://slop.writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Storage/Dragonfly/CoRE/README.md)
+- Use site-local TLS Dragonfly through its [owner](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Storage/Dragonfly/CoRE.yaml)
+  and update the [allocation registry](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Storage/Dragonfly/CoRE/README.md)
   in implementation. Do not select database 0 or reuse TOPOS/Rspamd allocations.
   Separate instances are needed for independent credential/capacity/recovery
   boundaries; selecting a logical DB is not tenant security.

@@ -3,7 +3,7 @@
 Status: **design only; no routing or image changes in this task**.
 [Existing generated routes](../../templates/Kamailio/_sip-functions.tpl) and
 [named instances](../../templates/Kamailio/_instances.tpl) are the starting point.
-The [owning AVoIP ApplicationSet](https://slop.writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Business/AVoIP.yaml)
+The [owning AVoIP ApplicationSet](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Business/AVoIP.yaml)
 declares three `carrier` replicas at both sites. Private SBC and WebSocket
 instances have different roles and must not automatically inherit evaluation.
 No replacement of Kamailio, FreeSWITCH, Asterisk or RTPEngine is proposed.

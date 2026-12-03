@@ -4,7 +4,7 @@ Status: proposal. PostgreSQL owns durable records; site-local Redis/Dragonfly
 owns disposable shared cache entries. Every evaluator also holds immutable
 local policy/contact/directory snapshots. Neither a remote cache nor a remote
 PostgreSQL primary is required on each call. Refer to the platform
-[Dragonfly allocation registry](https://slop.writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Storage/Dragonfly/CoRE/README.md)
+[Dragonfly allocation registry](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Storage/Dragonfly/CoRE/README.md)
 before implementation: reserve a new explicit unused database in the same
 implementation change. Do not share existing TOPOS, Rspamd or RTPEngine state.
 Logical database separation is not access isolation. Upstream references:
