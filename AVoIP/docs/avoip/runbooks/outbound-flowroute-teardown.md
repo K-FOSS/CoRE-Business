@@ -1,6 +1,6 @@
 # Outbound Flowroute dialog teardown
 
-The active [AVoIP ApplicationSet](https://slop.writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Business/AVoIP.yaml)
+The active [AVoIP ApplicationSet](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Business/AVoIP.yaml)
 renders a three-replica carrier Kamailio tier and a separate `internal`
 private-SBC. The tiers use site-local TOPOS stores in Dragonfly databases 51
 and 52. Reconciliation and shared Dragonfly ownership remain in Backplane;
