@@ -228,8 +228,8 @@ flowrouteSMS:
   images:
     web:
       repository: 'writemy.codes/core/core-business/flowroute-sms-web'
-      tag: '1-117a02e686672cb707d61f26c3df0f1747ab535a'
-      digest: 'sha256:8a3768a66e461e972a5e607c3c59b159ef121c60aef736391757af8536811ec7'
+      tag: '1-f0bbd51203eb7fec19b36c86ceda383f76c96337'
+      digest: 'sha256:e090feee12636002922dab0fa72e1358c6fa91e7425ca95d7edfead3b0721c10'
     api:
       repository: 'writemy.codes/core/core-business/flowroute-sms-api'
       tag: '1-117a02e686672cb707d61f26c3df0f1747ab535a'
