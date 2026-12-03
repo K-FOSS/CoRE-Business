@@ -1,4 +1,4 @@
-module slop.writemy.codes/CoRE/CoRE-Business/AVoIP/image/flowroute-sms
+module writemy.codes/CoRE/CoRE-Business/AVoIP/image/flowroute-sms
 
 go 1.26.0
 

@@ -227,23 +227,23 @@ flowrouteSMS:
     pullPolicy: 'IfNotPresent'
   images:
     web:
-      repository: 'slop.writemy.codes/core/core-business/flowroute-sms-web'
+      repository: 'writemy.codes/core/core-business/flowroute-sms-web'
       tag: '1-4871ed3a92f0670825f0f3c3516c3ffab90ea8b8'
       digest: 'sha256:85e1feaba29d8bd2ec9dca0e03804b9a2d6826364a26043433464a069c5ab1cf'
     api:
-      repository: 'slop.writemy.codes/core/core-business/flowroute-sms-api'
+      repository: 'writemy.codes/core/core-business/flowroute-sms-api'
       tag: '1-4871ed3a92f0670825f0f3c3516c3ffab90ea8b8'
       digest: 'sha256:fd8f1e524416865752c1f35f6594e9b440b08f970b55572f17e553df54815f69'
     webhook:
-      repository: 'slop.writemy.codes/core/core-business/flowroute-sms-webhook'
+      repository: 'writemy.codes/core/core-business/flowroute-sms-webhook'
       tag: '1-4871ed3a92f0670825f0f3c3516c3ffab90ea8b8'
       digest: 'sha256:33a2ad172bda3ff33516efdaf13f1d5245ad88bf466b02456d1e740a708c672e'
     media:
-      repository: 'slop.writemy.codes/core/core-business/flowroute-sms-media'
+      repository: 'writemy.codes/core/core-business/flowroute-sms-media'
       tag: '1-4871ed3a92f0670825f0f3c3516c3ffab90ea8b8'
       digest: 'sha256:19d9542ba4649da098c7c1907d81a4ad12167855ae8f421b76882c2ba1afceb5'
     'tts-cache':
-      repository: 'slop.writemy.codes/core/core-business/flowroute-sms-tts-cache'
+      repository: 'writemy.codes/core/core-business/flowroute-sms-tts-cache'
       tag: '1-4871ed3a92f0670825f0f3c3516c3ffab90ea8b8'
       digest: 'sha256:876920f18aa9fbe30d89c81115e3f73a68211d718c51f87247d9344c47409b28'
   callbackSecret:
@@ -1105,7 +1105,7 @@ asterisk:
     messagesTable: 'voicemail_messages'
   image:
     # Built by .forgejo/workflows/asterisk.yaml and published to this Forgejo registry.
-    repository: slop.writemy.codes/core/core-business/asterisk
+    repository: writemy.codes/core/core-business/asterisk
     tag: '20-1945143c3824625bd00edc8d79b6659f8b1130f1'
     digest: 'sha256:345903f76ad699aa55e752d9a9610d42f9fa4a37617e5d62664b1c49798e765a'
     pullPolicy: 'IfNotPresent'
@@ -1625,7 +1625,7 @@ avoipAdmin:
       name: 'authentik-credentials'
       key: 'Token'
   image:
-    repository: 'slop.writemy.codes/core/core-business/flowroute-sms-admin'
+    repository: 'writemy.codes/core/core-business/flowroute-sms-admin'
     tag: '1-4871ed3a92f0670825f0f3c3516c3ffab90ea8b8'
     digest: 'sha256:e675e7649345f0c89578fa029ba6e8e15c2d105dc2fd69eee7412fe47e8f6a8e'
   # null delegates catalog writes to administrators; an object is Git-managed.
@@ -1703,7 +1703,7 @@ avoipAdmin:
     enabled: true
     upstreamCIDRs: []
     image:
-      repository: 'slop.writemy.codes/core/core-business/kamailio-routing'
+      repository: 'writemy.codes/core/core-business/kamailio-routing'
       tag: '1-771b8bc6a51cb3c27ce1affca27a76b97afe4400'
       digest: 'sha256:b247bc0dabc0927b70678b56150a970dc03850bbde40c7842d31502b7b99aa88'
       pullPolicy: 'IfNotPresent'

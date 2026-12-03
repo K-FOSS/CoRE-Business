@@ -90,7 +90,7 @@ The [SIP, identity, and RTC architecture plan](docs/SIP-STATEFUL-HA.md) and its
 [phased TODO tracker](TODO.md) describe proposed stateful routing, web phone,
 directory switchboard, MatrixRTC and native calling work, with evidence gates
 and rollback. They do not change the deployed call path.
-The active [AVoIP ApplicationSet](https://slop.writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Business/AVoIP.yaml)
+The active [AVoIP ApplicationSet](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Business/AVoIP.yaml)
 deploys it to the DC1 hub, Home1, and the `dc1-k3s-node1` spoke. DC1 and Home1
 enable the telephony workloads; `dc1-k3s-node1` does not enable Asterisk
 or FreeSWITCH. Speech recognition and synthesis are provided by the existing
@@ -121,7 +121,7 @@ compatibility notes](docs/SIPCORE-HASS.md#home-assistant-lf-only-heartbeat-compa
 and [test instructions](tests/README.md#home-assistant-lf-only-heartbeat-regression).
 
 The private Kamailio registrar supports a database-only provisioning mode.
-The Home1 [AVoIP ApplicationSet](https://slop.writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Business/AVoIP.yaml)
+The Home1 [AVoIP ApplicationSet](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Business/AVoIP.yaml)
 now selects its PostgreSQL role, database, schema and stable connection Secret
 without enabling SIP registration; live provisioning is pending reconciliation. See the
 [registrar integration contract](docs/INTERNAL-REGISTRAR.md#database-only-provisioning)
@@ -160,7 +160,7 @@ listener on port `5061`; extension-originated application calls to port `5072`
 use a separate profile that verifies FreeSWITCH's public certificate with the
 system CA bundle. Both profiles require the configured FreeSWITCH destination
 and an explicit server ID selected by the trusted routing script.
-The Home1 [AVoIP ApplicationSet](https://slop.writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Business/AVoIP.yaml)
+The Home1 [AVoIP ApplicationSet](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Business/AVoIP.yaml)
 injects the registrar peer and allowed extension in `core-prod`. A scoped
 ConfigMap and StatefulSet reconciliation rolls the three owners in sequence;
 validate a live inbound call and registration refresh after the rollout.
@@ -187,7 +187,7 @@ unanswered and Asterisk voicemail is enabled, FreeSWITCH continues the
 configured bridge sequence to voicemail.
 The YVR IVR's configured 7101 selection and authenticated YXL-to-YVR 7101
 handoff also use this gateway. The current
-[YVR ApplicationSet](https://slop.writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Business/AVoIP.yaml)
+[YVR ApplicationSet](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Business/AVoIP.yaml)
 selects this backend. Reverting the switch restores Asterisk's
 endpoint, but active registrations must re-register because the two registrar
 databases do not share Contact state.
@@ -199,8 +199,8 @@ Active channel inventory remains local to each FreeSWITCH replica, and the
 Admin API queries every replica and deduplicates channels by UUID. This avoids
 making transient channel state depend on a shared database schema while still
 using PostgreSQL for durable CDR records. The database is provisioned by the current
-[PostgreSQL ApplicationSet](https://slop.writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Storage/PSQL.yaml)
-and [SSO User Composition](https://slop.writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Operations/SSO/User/templates/User/UserComposition.yaml).
+[PostgreSQL ApplicationSet](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Storage/PSQL.yaml)
+and [SSO User Composition](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Operations/SSO/User/templates/User/UserComposition.yaml).
 See FreeSWITCH's [core database settings](https://developer.signalwire.com/freeswitch/configuration/core-settings/)
 for the supported PostgreSQL backend.
 
@@ -266,15 +266,15 @@ Optional interface profiles for every enabled workload and the named YAML
 `functions` array are documented in [NETWORKING.md](docs/NETWORKING.md).
 They support Multus/CNI configuration, placement, DNS, and NIC init containers.
 
-The owner is the [AVoIP ApplicationSet in CoRE-Backplane](https://slop.writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Business/AVoIP.yaml).
+The owner is the [AVoIP ApplicationSet in CoRE-Backplane](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Business/AVoIP.yaml).
 Its current desired state uses a merged generator for three production
 clusters: `core-dc1-talos-prod`, `core-home1-talos-prod`, and
 `dc1-k3s-node1`. It deploys the `AVoIP` path from the
-[CoRE-Business source repository](https://slop.writemy.codes/CoRE/CoRE-Business), targets
+[CoRE-Business source repository](https://writemy.codes/CoRE/CoRE-Business), targets
 `core-prod`, and renders through the
 [Argo CD Lovely plugin](https://github.com/crumbhole/argocd-lovely-plugin).
 
-The [owning ApplicationSet](https://slop.writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Business/AVoIP.yaml)
+The [owning ApplicationSet](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Business/AVoIP.yaml)
 uses `targetRevision: HEAD`, enables `CreateNamespace=true` and
 `ServerSideApply=true`, and injects the following Helm merge values:
 
@@ -371,7 +371,7 @@ dedicated FreeSWITCH-to-Asterisk profile. For example, set
 `codecs.freeswitch.outbound: ['G722', 'PCMU']` in a Helm values layer to
 change the global outbound preference order. A site can provide these keys in
 the `LOVELY_HELM_MERGE` values of the owning
-[AVoIP ApplicationSet](https://slop.writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Business/AVoIP.yaml).
+[AVoIP ApplicationSet](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Business/AVoIP.yaml).
 Use Asterisk's lowercase codec names and FreeSWITCH's uppercase names. The
 fax receive dialplan keeps its separately scoped G.711 selection because fax
 modem audio and T.38 negotiation have different requirements.
@@ -502,8 +502,8 @@ Component behavior is controlled by chart values and the ApplicationSet merge:
 
 The Asterisk and FreeSWITCH `User` claims set `spec.name`, `spec.groups`,
 `spec.serviceAccount`, and `spec.writeConnectionSecretToRef`. Review the
-[User XRD](https://slop.writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Operations/SSO/User/templates/User/UserResourceDef.yaml)
-and [Composition](https://slop.writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Operations/SSO/User/templates/User/UserComposition.yaml)
+[User XRD](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Operations/SSO/User/templates/User/UserResourceDef.yaml)
+and [Composition](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Operations/SSO/User/templates/User/UserComposition.yaml)
 together before changing identity or database behavior; this chart also uses
 the supported PostgreSQL claim fields.
 
@@ -536,7 +536,7 @@ The deployed FreeSWITCH image comes from the site-local
 and is pinned to an immutable Forgejo build tag. The carrier border uses the
 [Kamailio SIP server](https://www.kamailio.org/) from its
 [official container images](https://github.com/kamailio/kamailio-docker).
-The active [AVoIP ApplicationSet](https://slop.writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Business/AVoIP.yaml)
+The active [AVoIP ApplicationSet](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Business/AVoIP.yaml)
 sets the site identity, carrier transport exposure, and media address.
 
 Public TLS/5061 passes through Envoy Gateway to Kamailio's native TLS socket;
@@ -554,7 +554,7 @@ A 2xx ACK follows the restored dialog route, including when it reaches a
 different Kamailio replica. This routing still needs live verification.
 
 The public TLS gateway depends on the
-[Ingress ApplicationSet](https://slop.writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Network/Ingress.yaml).
+[Ingress ApplicationSet](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Network/Ingress.yaml).
 Its SIPS fallback supports clients without SNI. New outbound carrier requests
 use the site's VyOS NAT egress. See [SIP identity and call verification](docs/SIP-IDENTITY.md)
 for the exact Contact, Record-Route, ACK, TLS, Gateway, and egress behavior.
@@ -595,7 +595,7 @@ Established dialogs keep the accepting site's Contact and route set; UDP/TCP
 signaling continues through the site's direct Service.
 
 FreeSWITCH requests PostgreSQL credentials through its `User` claim. The current
-[CoRE-Backplane PostgreSQL ApplicationSet](https://slop.writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Storage/PSQL.yaml)
+[CoRE-Backplane PostgreSQL ApplicationSet](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Storage/PSQL.yaml)
 provisions the service-account role and database; the chart uses the generated
 Secret's username and password through
 [mod_cdr_pg_csv](https://developer.signalwire.com/freeswitch/module-reference/event-handlers/mod_cdr_pg_csv/)
@@ -668,7 +668,7 @@ See the [SMS provider and MMS guide](docs/FLOWROUTE-SMS.md#groups-administrative
 for provider limits and the current inbound MMS support boundary.
 The web response allows framing only by `https://office.mylogin.space` and
 itself; configure `flowrouteSMS.inbox.frameAncestor` for another trusted
-Nextcloud origin. The [AVoIP ApplicationSet](https://slop.writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Business/AVoIP.yaml)
+Nextcloud origin. The [AVoIP ApplicationSet](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Business/AVoIP.yaml)
 injects the YVR site values.
 
 FreeSWITCH SIP debug and tracing are controlled at runtime from the Admin
@@ -714,7 +714,7 @@ metadata until its templates are changed.
 
 The [Kamailio values reference](docs/KAMAILIO-VALUES.md) lists every supported
 option, default, role constraint, and site override. The active
-[AVoIP ApplicationSet](https://slop.writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Business/AVoIP.yaml)
+[AVoIP ApplicationSet](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Business/AVoIP.yaml)
 provides a complete `kamailio.instances` array at each site. The three
 sites retain the named `carrier` instance with three replicas. This is the
 current public SIP service and provides same-site Kamailio pod redundancy;
@@ -745,7 +745,7 @@ connections do not require an Envoy PROXY header. The ordinary `internal`
 private-SBC remains one replica; SIP Core HA uses the distinct `internal-wss`
 instance and Path-based ownership described in the [Kamailio values](docs/KAMAILIO-VALUES.md).
 
-The [AVoIP ApplicationSet](https://slop.writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Business/AVoIP.yaml)
+The [AVoIP ApplicationSet](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Business/AVoIP.yaml)
 now enables one `private-sbc` instance in YVR beside the existing carrier
 instance; the operator reports that the first pieces are live. Its rollout and
 SIP behavior have not yet been independently verified here. The carrier's
@@ -824,7 +824,7 @@ and owning ApplicationSet values if a site instance change must be reverted.
 
 ## LiveKit Server
 
-The active [AVoIP ApplicationSet](https://slop.writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Business/AVoIP.yaml)
+The active [AVoIP ApplicationSet](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Business/AVoIP.yaml)
 enables LiveKit for Home1/YVR. It has its own HTTPS signaling route and
 public UDP/TCP media Service; it does not share Kamailio or RTPEngine media.
 The rendered configuration uses site-local TLS Dragonfly, Secret-backed API
@@ -888,7 +888,7 @@ pod starts so the bundled media services can advertise the public address;
 TLS TURN on port 5349 is not exposed.
 
 The backend reads the existing site TURN REST secret from the
-[NATPuncher Vault path](https://slop.writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Network/NATPuncher.yaml).
+[NATPuncher Vault path](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Network/NATPuncher.yaml).
 ESO generates stable signaling and internal secrets in the `avoip-talk-hpb-bootstrap`
 Secret; the TURN secret is mirrored into `avoip-talk-hpb-turn`. The credentials
 are never rendered into manifests. The Nextcloud Talk admin settings still
@@ -904,7 +904,7 @@ The signaling and internal credentials are pushed to the Vault key
 removed. Delete or rotate them only after updating the Nextcloud Talk settings;
 rotation restarts HPB and ends active calls.
 
-After the [AVoIP ApplicationSet](https://slop.writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Business/AVoIP.yaml)
+After the [AVoIP ApplicationSet](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Business/AVoIP.yaml)
 reconciles, verify both public DNS records, the Home1 Gateway route, the media
 LoadBalancer address, ExternalSecret readiness, and the HPB health check. In
 Nextcloud, confirm the HPB check is green and test a multi-participant call from
@@ -966,7 +966,7 @@ The chart-level identity assertions can be run with
 
 The replacement speech path is the deployed AI stack:
 
-- The [AI ApplicationSet](https://slop.writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Business/Tools/AI.yaml)
+- The [AI ApplicationSet](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Business/Tools/AI.yaml)
   renders the shared AI services, including Wyoming, GPUStack, and Speaches.
 - Wyoming is the protocol adapter on TCP `10300`. Its TTS OpenAI-compatible
   endpoint is GPUStack at `https://gpustack.mylogin.space/v1`, using
@@ -1004,9 +1004,9 @@ callback confirmation TTS.
 ## Historical `dc1-k3s` state
 
 A 2026-06-11 inventory showed scaled-to-zero Vosk and Mycroft resources from
-an older [legacy AVoIP ApplicationSet](https://slop.writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Business/Legacy/AVoIP.yaml).
+an older [legacy AVoIP ApplicationSet](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Business/Legacy/AVoIP.yaml).
 That inventory predates the active multi-cluster
-[AVoIP ApplicationSet](https://slop.writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Business/AVoIP.yaml)
+[AVoIP ApplicationSet](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Business/AVoIP.yaml)
 and must not be treated as current controller state. The current chart does not
 render those speech workloads; check Argo CD before making deletion or
 recovery decisions about any remnants.
@@ -1048,7 +1048,7 @@ Secret contains runtime credentials. Do not put credentials or generated
 Secret data in this repository. Verify the resulting `User`, its `XUser`, the
 claim connection Secret key names, and downstream provider conditions. The
 current SSO platform documentation is the authoritative guide
-for this workflow: [User platform APIs](https://slop.writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Operations/SSO/User/README.md).
+for this workflow: [User platform APIs](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Operations/SSO/User/README.md).
 
 ## Upstream projects
 
@@ -1067,7 +1067,7 @@ for this workflow: [User platform APIs](https://slop.writemy.codes/CoRE/CoRE-Bac
   [Asterisk 20.21.0](https://downloads.asterisk.org/pub/telephony/asterisk/ChangeLog-20.21.0.html).
   Backups are maintained at
   [GitHub](https://github.com/K-FOSS/Core-Docker) and
-  [slop.writemy.codes](https://slop.writemy.codes/CoRE/Core-Docker).
+  [writemy.codes](https://writemy.codes/CoRE/Core-Docker).
 
 - [FreeSWITCH](https://signalwire.com/freeswitch) and its
   [source repository](https://github.com/signalwire/freeswitch)
