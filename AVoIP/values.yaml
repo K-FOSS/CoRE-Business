@@ -705,8 +705,8 @@ kamailio:
     image:
       # renovate: datasource=docker depName=ghcr.io/kamailio/kamailio
       repository: 'ghcr.io/kamailio/kamailio'
-      tag: '6.1.4-bookworm'
-      digest: 'sha256:c54f770ab74ae64588cc174e206aa337108cc777b6162d738189d1cb0c32d116'
+      tag: '6.1.6-bookworm'
+      digest: 'sha256:c53e3c0b9f8d836df16b784127aa991600755560afcff0f8aa9c590c7f3c8d80'
       pullPolicy: 'IfNotPresent'
 
 rtpengine:
@@ -768,8 +768,8 @@ rtpengine:
       healthPort: 8404
       image:
         repository: 'docker.io/library/haproxy'
-        tag: '3.2.12-alpine'
-        digest: 'sha256:15ef8657ec12e7b19d5b6b6b6fcf6839a0e3cdae85d275be6c867e8a2690f33f'
+        tag: '3.5.0-alpine'
+        digest: 'sha256:3d582482834d79c27172e8fcfb4ca8d1e5b083bb13ad0381a4015d4e4ec05ad9'
         pullPolicy: 'IfNotPresent'
     database: 0
     secretName: 'avoip-rtpengine-valkey'
@@ -822,8 +822,8 @@ diagnostics:
     enabled: true
     image:
       repository: 'nicolaka/netshoot'
-      tag: 'v0.16'
-      digest: 'sha256:b09d9b21381f47a79b3cbcb30da25266dc17186ea00ae65e99fdc51396f48e70'
+      tag: 'v0.17'
+      digest: 'sha256:7c6d613e96cbd29bc74f2d1d35035eeb2ec5e7b1cfbbc3277bd697bc3db7b40a'
       pullPolicy: 'IfNotPresent'
 
 homer:
@@ -856,8 +856,8 @@ homer:
     retentionDays: 2
     image:
       repository: 'nginxinc/nginx-unprivileged'
-      tag: '1.29.3-alpine'
-      digest: 'sha256:5aea7cc516b419e3526f47dd1531be31a56a046cfe44754d94f9383e13e2ee99'
+      tag: '1.31.7-alpine'
+      digest: 'sha256:b5047b9b76845eac124358373c6852377c52e4b05834a47647e955dd91cb8f1e'
       pullPolicy: 'IfNotPresent'
   soundLibrary:
     enabled: true
@@ -925,7 +925,7 @@ talkHpb:
   image:
     repository: 'ghcr.io/nextcloud-releases/aio-talk'
     # Versioned AIO build containing signaling 2.1.1, Janus, NATS and eturnal.
-    tag: '20260916_075031'
+    tag: '20261202_125732@sha256:50e83956f7a9bbd22d8c7c89c273be9438e99e088b1fc9b737f6c2b8d64b88ae'
     pullPolicy: 'IfNotPresent'
 
 jitsi:
@@ -1357,7 +1357,7 @@ jitsi-meet:
 
     image:
       repository: jitsi/web
-      tag: stable-7648-1
+      tag: 'stable-10532-1@sha256:eaa31b73a2e04d109025124bd52e5129379a21f853fc523e44aa159cd70663bf'
 
     extraEnvs:
       ENABLE_TRANSCRIPTIONS: 'true'
@@ -1424,7 +1424,7 @@ jitsi-meet:
     replicaCount: 0
     image:
       repository: jitsi/jicofo
-      tag: stable
+      tag: 'stable-10532-1@sha256:e1918b8523c6c39413944081c17d05324efdeafdeb8515f56a8bb46468275d5'
 
     xmpp:
       user: focus
@@ -1451,7 +1451,7 @@ jitsi-meet:
     replicaCount: 0
     image:
       repository: jitsi/jvb
-      tag: stable
+      tag: 'stable-10532-1@sha256:6a283d1a2f696ce74404342b526f1442bf273a04ce8b1b68f4737ad14e5a95a3'
 
     xmpp:
       user: jvb
@@ -1509,7 +1509,7 @@ jitsi-meet:
       prometheusAnnotations: false
       image:
         repository: docker.io/systemli/prometheus-jitsi-meet-exporter
-        tag: 1.1.9
+        tag: '1.4.2@sha256:30fff1244515284b9c40c86c315283cd5a65ac24e17f70d320e08c5a3d0a6c06'
         pullPolicy: IfNotPresent
       serviceMonitor:
         enabled: true
@@ -1556,7 +1556,7 @@ jitsi-meet:
 
     image:
       repository: jitsi/jibri
-      tag: stable
+      tag: 'stable-10532-1@sha256:8e89dc7bf1bc015e967e633b3a745912904cea9b1cde7cf5124b8d847bcd27a3'
 
     breweryMuc: jibribrewery
     timeout: 90
@@ -1615,7 +1615,7 @@ jitsi-meet:
     #     name: '{{ include "prosody.fullname" . }}-jibri'
     image:
       repository: jitsi/prosody
-      tag: 'stable'
+      tag: 'stable-10532-1@sha256:8b868bf55b562271e4c34a01b06e63fce6e53812421e72d22038d5635b70bc67'
 
 # Site-local Authentik administration; enable separately from managed SIP routing.
 avoipAdmin:
