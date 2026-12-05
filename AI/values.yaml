@@ -19,7 +19,7 @@ mcpbox:
 
   image: quay.io/mudler/localagi-mcpbox
 
-  tag: main
+  tag: 'main@sha256:eb3e2384821ffc4682e01f84ee1d83fa22031daa6d341359fdf15ae35f45057'
 
 localagi:
   enabled: true
@@ -28,7 +28,7 @@ localagi:
     enabled: true
 
   image: quay.io/mudler/localagi
-  tag: main
+  tag: 'main@sha256:f441492728905e00d3ea04017fc5171b4d60eb756d072685e86a05a9bc31c471'
 
 
 wyoming:
@@ -40,7 +40,7 @@ wyoming:
     enabled: true
 
   image: ghcr.io/roryeckel/wyoming_openai
-  tag: latest
+  tag: 'latest@sha256:568336f31f0714d61cd66ec7dda7d124fefce2a7664989d877b4aff051964944'
 
   tts:
     endpoint: https://gpustack.mylogin.space/v1
@@ -72,7 +72,7 @@ openwakeword:
 
   image: rhasspy/wyoming-openwakeword
   # 2.1.0 has a reported inference regression; retain the known-working 1.x runtime.
-  tag: '1.10.0'
+  tag: '1.10.0@sha256:3165a5cd8aef84beb882e640aa1f5c01c97f8c0b1f50016164ecdf2ab65d033a'
 
   port: 10400
 
@@ -97,7 +97,7 @@ speeches:
   backends:
     cpu:
       enabled: true
-      tag: 'latest-cpu'
+      tag: 'latest-cpu@sha256:21e3df06d842fb7802ab470dd77c25f0e8c0d22950e8d8c6ae886e851af53ef8'
       replicas: 2
       debug: true
       inferenceDevice: 'cpu'
@@ -117,7 +117,7 @@ speeches:
 
     cuda:
       enabled: true
-      tag: '0.9.0-rc.3-cuda'
+      tag: '0.9.0-rc.3-cuda@sha256:f4eb14d1c53b19c5bd1f76d10ea9fc10288ceaf82dca09506d3f0ef92ee943de'
       replicas: 1
       inferenceDevice: 'cuda'
       computeType: 'float16'
@@ -160,7 +160,7 @@ tts:
   enabled: false
 
   image: ghcr.io/remsky/kokoro-fastapi-gpu
-  tag: v0.2.4
+  tag: 'v0.2.4@sha256:79d81c41d8883611291c5785e47db2ba00765e9b89dd59de05d9f28e1945f905'
 
   runtimeClassName: nvidia
 
@@ -231,7 +231,7 @@ gpustack:
     externalUrl: 'https://gpustack.mylogin.space'
 
     image: gpustack/gpustack
-    tag: 'v2.3.1'
+    tag: 'v2.3.1@sha256:2573799fd23f9973838323e93ca0c23b41ea29b8fd8a28bdb1f12ba93c5d0f6a'
 
     replicas: 1
     
@@ -394,7 +394,7 @@ mcp:
   containers:
     - name: brave-search
       image: mcp/brave-search
-      tag: latest
+      tag: 'latest@sha256:f58a5c22c1196ec7bd1ca586ce216f2334fc298550ddcf652c0e8adb6d256d78'
 
       env:
         - name: BRAVE_API_KEY
@@ -430,7 +430,7 @@ pubgateway:
 
 oauth:
   indexKey: openwebui
-  scopes: ''
+  scopes: 'email openid profile offline_access'
   groups: []
   authentik:
     urlBase: https://idp.mylogin.space

@@ -11,8 +11,8 @@ code and operational acceptance.
 The [AI chart](Chart.yaml), [values](values.yaml), [templates](templates/)
 and [operational README](README.md) provide the implementation evidence.
 Current values are defaults, not effective production values. The current
-Backplane owners are the [AI ApplicationSet](https://slop.writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Business/Tools/AI.yaml)
-and [AINode2 ApplicationSet](https://slop.writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Business/Tools/AINode2.yaml),
+Backplane owners are the [AI ApplicationSet](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Business/Tools/AI.yaml)
+and [AINode2 ApplicationSet](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Business/Tools/AINode2.yaml),
 both rendering `AI/` through Lovely into `core-ai-prod`. AI owner values enable
 MCP and cluster identity; AINode2 injects LocalAI and llama enablement. The
 owners select YVR bare-metal infrastructure and all matching bare-metal
@@ -262,7 +262,7 @@ The selected lab flow is described in the [portfolio plan](../PLAN.md#9-avoip-an
 Kamailio owns SIP routing; RTPEngine owns anchored media; FreeSWITCH executes
 call actions on its call/channel; Asterisk retains current PBX functions.
 The current Kamailio templates call `rtpengine_manage` for normal offer/answer
-and dialog media handling. The fetched [AVoIP ApplicationSet](https://slop.writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Business/AVoIP.yaml)
+and dialog media handling. The fetched [AVoIP ApplicationSet](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Business/AVoIP.yaml)
 shows site-specific AVoIP placement. No caller-audio PCM adapter or wake-word
 media fork is currently evidenced in `AVoIP/` or `AI/`.
 
@@ -341,8 +341,8 @@ and user impact; a pod Ready condition alone is not acceptance.
 ## 18. Deployment boundaries
 
 AI chart/application implementation stays in CoRE-Business. Backplane owns
-the [AI](https://slop.writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Business/Tools/AI.yaml)
-and [AINode2](https://slop.writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Business/Tools/AINode2.yaml)
+the [AI](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Business/Tools/AI.yaml)
+and [AINode2](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Business/Tools/AINode2.yaml)
 ApplicationSets and injects environment/site values. Backplane additionally
 owns GPU scheduling support, gateways, DNS, storage, data services, S3, Vault,
 Authentik, cluster policy and shared monitoring. A future OpenWakeWord service
