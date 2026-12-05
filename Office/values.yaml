@@ -529,6 +529,11 @@ nextcloud:
     # PHP Configuration files
     # Will be injected in /usr/local/etc/php/conf.d for apache image and in /usr/local/etc/php-fpm.d when nginx.enabled: true
     phpConfigs:
+      opcache.ini: |-
+        ; Nextcloud reports the default 128 MiB OPcache pool as nearly full.
+        opcache.memory_consumption=256
+        opcache.interned_strings_buffer=16
+        opcache.max_accelerated_files=20000
       docker-php-ext-pdo_pgsql.ini: |-
         extension=pdo_pgsql
 
