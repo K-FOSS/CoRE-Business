@@ -269,7 +269,7 @@ bluesky:
     pullPolicy: 'IfNotPresent'
   web:
     enabled: true
-    hostname: 'bsky.mylogin.space'
+    hostname: 'bsky.mylogin.social'
     pdsHost: 'https://tranquil-pds.mylogin.space'
     appviewHost: 'https://api.bsky.app'
     image:
@@ -284,6 +284,11 @@ bluesky:
       limits:
         cpu: '500m'
         memory: '512Mi'
+  k8gb:
+    enabled: true
+    strategy: 'roundRobin'
+    dnsTtlSeconds: 30
+    domain: 'gslb.mylogin.space'
   replicas: 1
   # PDS uses SQLite on the single RWO data volume. Roll the existing pod out
   # before starting its replacement so two PDS writers never overlap.

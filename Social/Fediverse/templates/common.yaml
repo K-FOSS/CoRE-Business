@@ -844,6 +844,32 @@ route:
         backendRefs:
           - identifier: 'blueskyWeb'
             port: 8100
+  {{- if .Values.bluesky.k8gb.enabled }}
+  blueskyWebK8gb:
+    kind: 'HTTPRoute'
+    forceRename: 'bsky-web-k8gb'
+    labels:
+      wan-mode: 'public'
+      lan-mode: 'private'
+    hostnames:
+      - {{ printf "%s.%s" (first (splitList "." .Values.bluesky.web.hostname)) .Values.bluesky.k8gb.domain | quote }}
+    parentRefs:
+      - kind: 'Gateway'
+        name: {{ .Values.gateway.name | quote }}
+        namespace: {{ .Values.gateway.namespace | quote }}
+        sectionName: {{ .Values.gateway.sectionName | quote }}
+    rules:
+      - matches:
+          - path:
+              type: 'PathPrefix'
+              value: '/'
+        timeouts:
+          request: '30s'
+          backendRequest: '15s'
+        backendRefs:
+          - identifier: 'blueskyWeb'
+            port: 8100
+  {{- end }}
 {{- end }}
 {{- end }}
 {{- end }}
@@ -1344,6 +1370,9 @@ ONE_CLICK_SSO_LOGIN: 'true'
 {{- $_ := set .Values.controllers "blueskyWeb" (index $blueskyValues.controllers "blueskyWeb") -}}
 {{- $_ := set .Values.service "blueskyWeb" (index $blueskyValues.service "blueskyWeb") -}}
 {{- $_ := set .Values.route "blueskyWeb" (index $blueskyValues.route "blueskyWeb") -}}
+{{- if .Values.bluesky.k8gb.enabled }}
+{{- $_ := set .Values.route "blueskyWebK8gb" (index $blueskyValues.route "blueskyWebK8gb") -}}
+{{- end }}
 {{- end }}
 {{- end }}
 {{- if .Values.tranquil.enabled }}

@@ -87,7 +87,7 @@ jobs:
             EXPO_PUBLIC_ENV=production
             EXPO_PUBLIC_RELEASE_VERSION=witchsky-${{ env.WITCHSKY_COMMIT }}
             EXPO_PUBLIC_BUNDLE_IDENTIFIER=${{ env.WITCHSKY_COMMIT }}
-            EXPO_PUBLIC_OAUTH_BASE_URL=https://bsky.mylogin.space
+            EXPO_PUBLIC_OAUTH_BASE_URL=https://bsky.mylogin.social
             EXPO_PUBLIC_OAUTH_CLIENT_NAME=CoRE Witchsky
           tags: ${{ steps.image.outputs.sha_tag }}
       - name: Record published image digest
