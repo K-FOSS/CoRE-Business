@@ -70,11 +70,9 @@ namespace, port, or sampling policy differs. The implementation follows the
 NetworkLab XB7 controller's [OTLP telemetry pattern](https://writemy.codes/CoRE/CoRE-NetworkLab/src/branch/main/Controllers/XB7Controller/internal/telemetry/telemetry.go)
 and [safe HTTP instrumentation](https://writemy.codes/CoRE/CoRE-NetworkLab/src/branch/main/Controllers/XB7Controller/internal/telemetry/http.go).
 
-Controllers using `writemy.codes` images are required
-to avoid the `laptop2` and `srv2` nodes through rendered node affinity. This
-keeps the SMS, Asterisk, and Kamailio image workloads off those nodes while
-leaving the separate Alloy collector placement under the Backplane's own
-observability policy.
+Controllers using `writemy.codes` images follow the chart's regular scheduling
+configuration. The separate Alloy collector placement remains under the
+Backplane's own observability policy.
 
 ### Phone reaction fallbacks
 
