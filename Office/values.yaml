@@ -5,6 +5,16 @@ gateway:
   namespace: core-prod
   sectionName: https-myloginspace
 
+serviceMonitor:
+  nextcloudPhpFpm:
+    enabled: true
+    nameOverride: 'nextcloud-php-fpm'
+    serviceName: '{{ include "nextcloud.fullname" .Subcharts.nextcloud }}-php-fpm-metrics'
+    endpoints:
+      - port: 'http'
+        path: '/metrics'
+        interval: 30s
+
 env: prod
 
 hub: true
@@ -449,6 +459,22 @@ collabora-online:
 
   affinity: {}
 
+  metrics:
+    enabled: true
+    info:
+      apps: true
+      update: true
+    image:
+      tag: '0.9.1@sha256:3e90a38976516444d05f5f6758e5d572ca559b69ad3005ec4029786e9daf9129'
+    service:
+      annotations: {}
+
+  prometheus:
+    serviceMonitor:
+      enabled: true
+      interval: 30s
+      labels: {}
+
           
 nextcloud:
 
@@ -544,6 +570,7 @@ nextcloud:
         pgsql.max_links = -1
         pgsql.ignore_notice = 0
         pgsql.log_notice = 0
+
       www.conf: |-
         ; Start a new pool named 'www'.
         ; the variable $pool can be used in any directive and will be replaced by the
@@ -989,6 +1016,32 @@ nextcloud:
         ;php_admin_value[memory_limit] = 32M
     
     
+    extraSidecarContainers:
+      - name: 'php-fpm-exporter'
+        image: 'ghcr.io/hipages/php-fpm_exporter:2.2.0@sha256:d0d98f04c51396dd15874ab46ccf6132185fc7325e7008d11b6141bbc34232ee'
+        imagePullPolicy: 'IfNotPresent'
+        env:
+          - name: 'PHP_FPM_SCRAPE_URI'
+            value: 'unix:///var/run/php-fpm/nextcloud.sock;/status'
+          - name: 'PHP_FPM_FIX_PROCESS_COUNT'
+            value: 'true'
+        ports:
+          - name: 'php-metrics'
+            containerPort: 9253
+            protocol: 'TCP'
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          runAsNonRoot: true
+          runAsUser: 65534
+          runAsGroup: 65534
+          capabilities:
+            drop: ['ALL']
+        volumeMounts:
+          - name: 'php-fpm-socket'
+            mountPath: '/var/run/php-fpm'
+            readOnly: true
+
     hooks:
       before-starting: |-
         set -eu

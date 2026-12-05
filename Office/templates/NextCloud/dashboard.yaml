@@ -1,0 +1,32 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: '{{ include "nextcloud.fullname" .Subcharts.nextcloud }}-dashboard'
+  labels:
+    grafana_dashboard: 'true'
+data:
+  nextcloud.json: |-
+    {
+      "annotations": {"list": []},
+      "editable": true,
+      "graphTooltip": 1,
+      "panels": [
+        {"datasource": {"type": "prometheus", "uid": "${DS_PROMETHEUS}"}, "fieldConfig": {"defaults": {"unit": "short"}, "overrides": []}, "gridPos": {"h": 4, "w": 6, "x": 0, "y": 0}, "id": 1, "title": "Nextcloud up", "type": "stat", "targets": [{"expr": "max(nextcloud_up)", "refId": "A"}]},
+        {"datasource": {"type": "prometheus", "uid": "${DS_PROMETHEUS}"}, "fieldConfig": {"defaults": {"unit": "short"}, "overrides": []}, "gridPos": {"h": 4, "w": 6, "x": 6, "y": 0}, "id": 2, "title": "Users", "type": "stat", "targets": [{"expr": "max(nextcloud_users_total)", "refId": "A"}]},
+        {"datasource": {"type": "prometheus", "uid": "${DS_PROMETHEUS}"}, "fieldConfig": {"defaults": {"unit": "short"}, "overrides": []}, "gridPos": {"h": 4, "w": 6, "x": 12, "y": 0}, "id": 3, "title": "Files", "type": "stat", "targets": [{"expr": "max(nextcloud_files_total)", "refId": "A"}]},
+        {"datasource": {"type": "prometheus", "uid": "${DS_PROMETHEUS}"}, "fieldConfig": {"defaults": {"unit": "short"}, "overrides": []}, "gridPos": {"h": 4, "w": 6, "x": 18, "y": 0}, "id": 4, "title": "Active users (5m)", "type": "stat", "targets": [{"expr": "max(nextcloud_active_users_total)", "refId": "A"}]},
+        {"datasource": {"type": "prometheus", "uid": "${DS_PROMETHEUS}"}, "fieldConfig": {"defaults": {"unit": "bytes"}, "overrides": []}, "gridPos": {"h": 7, "w": 12, "x": 0, "y": 4}, "id": 5, "title": "Free data space", "type": "timeseries", "targets": [{"expr": "max(nextcloud_free_space_bytes)", "legendFormat": "free", "refId": "A"}]},
+        {"datasource": {"type": "prometheus", "uid": "${DS_PROMETHEUS}"}, "fieldConfig": {"defaults": {"unit": "bytes"}, "overrides": []}, "gridPos": {"h": 7, "w": 12, "x": 12, "y": 4}, "id": 6, "title": "Database size", "type": "timeseries", "targets": [{"expr": "max(nextcloud_database_size_bytes)", "legendFormat": "database", "refId": "A"}]},
+        {"datasource": {"type": "prometheus", "uid": "${DS_PROMETHEUS}"}, "fieldConfig": {"defaults": {"unit": "short"}, "overrides": []}, "gridPos": {"h": 7, "w": 8, "x": 0, "y": 11}, "id": 7, "title": "PHP-FPM processes", "type": "timeseries", "targets": [{"expr": "sum(phpfpm_active_processes)", "legendFormat": "active", "refId": "A"}, {"expr": "sum(phpfpm_idle_processes)", "legendFormat": "idle", "refId": "B"}, {"expr": "sum(phpfpm_total_processes)", "legendFormat": "total", "refId": "C"}]},
+        {"datasource": {"type": "prometheus", "uid": "${DS_PROMETHEUS}"}, "fieldConfig": {"defaults": {"unit": "short"}, "overrides": []}, "gridPos": {"h": 7, "w": 8, "x": 8, "y": 11}, "id": 8, "title": "PHP-FPM queue and saturation", "type": "timeseries", "targets": [{"expr": "sum(phpfpm_listen_queue)", "legendFormat": "listen queue", "refId": "A"}, {"expr": "sum(phpfpm_max_children_reached)", "legendFormat": "max children reached", "refId": "B"}, {"expr": "sum(phpfpm_scrape_failures)", "legendFormat": "scrape failures", "refId": "C"}]},
+        {"datasource": {"type": "prometheus", "uid": "${DS_PROMETHEUS}"}, "fieldConfig": {"defaults": {"unit": "short"}, "overrides": []}, "gridPos": {"h": 7, "w": 8, "x": 16, "y": 11}, "id": 9, "title": "OPcache series", "type": "timeseries", "targets": [{"expr": "sum by (__name__) ({__name__=~\".*opcache.*\"})", "legendFormat": "opcache", "refId": "A"}]},
+        {"datasource": {"type": "prometheus", "uid": "${DS_PROMETHEUS}"}, "fieldConfig": {"defaults": {"unit": "short"}, "overrides": []}, "gridPos": {"h": 5, "w": 24, "x": 0, "y": 18}, "id": 10, "title": "Exporter health", "type": "timeseries", "targets": [{"expr": "max(nextcloud_up)", "legendFormat": "nextcloud exporter", "refId": "A"}, {"expr": "max(phpfpm_up)", "legendFormat": "php-fpm exporter", "refId": "B"}, {"expr": "sum(rate(nextcloud_scrape_errors_total[5m]))", "legendFormat": "nextcloud scrape errors/s", "refId": "C"}]}
+      ],
+      "schemaVersion": 39,
+      "tags": ["nextcloud", "php-fpm", "office"],
+      "templating": {"list": []},
+      "time": {"from": "now-6h", "to": "now"},
+      "title": "Nextcloud · Office",
+      "timezone": "browser",
+      "version": 1
+    }

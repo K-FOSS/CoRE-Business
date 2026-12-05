@@ -38,6 +38,21 @@ pdf.mylogin.space HTTPRoute
   -> Stirling-PDF workload
 ```
 
+## Monitoring
+
+The pinned Nextcloud chart's `xperimental/nextcloud-exporter:0.9.1` is enabled
+with application and update metrics, and its Prometheus `ServiceMonitor` also
+scrapes Nextcloud's private `/metrics` endpoint. A pinned
+`hipages/php-fpm_exporter:2.2.0` sidecar reads the shared PHP-FPM status socket;
+its private Service and `ServiceMonitor` expose process, queue, saturation and
+scrape-health metrics. The repository dashboard ConfigMap is labeled
+`grafana_dashboard: 'true'` and covers active users, total users, files, free
+space, database size, PHP-FPM health, and any OPcache series exposed by the
+Nextcloud OpenMetrics endpoint. The upstream projects are
+[Nextcloud exporter](https://github.com/xperimental/nextcloud-exporter),
+[PHP-FPM exporter](https://github.com/hipages/php-fpm_exporter), and
+[Nextcloud OpenMetrics](https://docs.nextcloud.com/server/stable/admin_manual/configuration_monitoring/index.html).
+
 - Nextcloud uses the FPM image with nginx enabled, a task-processing worker
   Deployment, and a separate five-minute CronJob for general `cron.php`
   background jobs. The web, worker, and CronJob use the same pinned Nextcloud
