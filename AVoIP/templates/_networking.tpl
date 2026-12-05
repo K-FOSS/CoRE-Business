@@ -81,24 +81,6 @@
 {{- $_ := set $profiles $name $profile -}}
 {{- end -}}
 {{- end -}}
-{{- range $name, $controller := $root.Values.controllers -}}
-{{- $usesWritemyImage := false -}}
-{{- range $container := values (default dict $controller.containers) -}}
-{{- $repository := dig "image" "repository" "" $container | toString -}}
-{{- if hasPrefix "writemy.codes/" $repository -}}
-{{- $usesWritemyImage = true -}}
-{{- end -}}
-{{- end -}}
-{{- if $usesWritemyImage -}}
-{{- $pod := default dict $controller.pod -}}
-{{- $affinity := deepCopy (default dict $pod.affinity) -}}
-{{- $nodeAffinity := deepCopy (default dict $affinity.nodeAffinity) -}}
-{{- $_ := set $nodeAffinity "requiredDuringSchedulingIgnoredDuringExecution" (dict "nodeSelectorTerms" (list (dict "matchExpressions" (list (dict "key" "kubernetes.io/hostname" "operator" "NotIn" "values" (list "laptop2" "srv2")))))) -}}
-{{- $_ := set $affinity "nodeAffinity" $nodeAffinity -}}
-{{- $_ := set $pod "affinity" $affinity -}}
-{{- $_ := set $controller "pod" $pod -}}
-{{- end -}}
-{{- end -}}
 {{- end -}}
 {{- range $name, $controller := $root.Values.controllers -}}
 {{- if not (hasKey $controller "revisionHistoryLimit") -}}
