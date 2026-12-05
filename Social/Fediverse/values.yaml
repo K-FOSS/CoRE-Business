@@ -273,9 +273,8 @@ bluesky:
     pdsHost: 'https://tranquil-pds.mylogin.space'
     appviewHost: 'https://api.bsky.app'
     image:
-      repository: 'docker.io/itaru2622/bluesky-social-app'
-      tag: '2026-11-29'
-      digest: 'sha256:09142e5f9dc99eae2fda4189cb49605563e38068b22ba15ff2e611392449b467'
+      repository: 'writemy.codes/core/core-business/witchsky'
+      tag: '9852b0a8996f749fccd29ef3e73408a433cc21cc'
       pullPolicy: 'IfNotPresent'
     replicas: 2
     resources:
