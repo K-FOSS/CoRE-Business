@@ -15,3 +15,20 @@ spec:
     type: {{ .Values.bluesky.k8gb.strategy | quote }}
     dnsTtlSeconds: {{ .Values.bluesky.k8gb.dnsTtlSeconds }}
 {{- end }}
+{{- if and .Values.elk.enabled .Values.elk.gslb.enabled }}
+---
+apiVersion: k8gb.io/v1beta1
+kind: Gslb
+metadata:
+  name: {{ printf "%s-fedi-elk" .Release.Name | trunc 63 | trimSuffix "-" | quote }}
+  annotations:
+    k8gb.io/hostname: {{ .Values.elk.hostname | quote }}
+spec:
+  resourceRef:
+    apiVersion: gateway.networking.k8s.io/v1
+    kind: HTTPRoute
+    name: 'fedi-elk-k8gb'
+  strategy:
+    type: {{ .Values.elk.gslb.strategy | quote }}
+    dnsTtlSeconds: {{ .Values.elk.gslb.dnsTtlSeconds }}
+{{- end }}

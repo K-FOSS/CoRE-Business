@@ -767,6 +767,65 @@ controllers:
               port: 8100
 {{- end }}
 
+{{- if .Values.elk.enabled }}
+    elk:
+      type: 'deployment'
+      forceRename: 'fedi-elk'
+      replicas: {{ .Values.elk.replicas }}
+      strategy: 'RollingUpdate'
+      rollingUpdate:
+        unavailable: 1
+        surge: 1
+      serviceAccount:
+        identifier: {{ .Release.Name | quote }}
+      pod:
+        automountServiceAccountToken: false
+        securityContext:
+          runAsNonRoot: true
+          runAsUser: 911
+          runAsGroup: 911
+          fsGroup: 911
+          fsGroupChangePolicy: 'OnRootMismatch'
+      containers:
+        elk:
+          image:
+            {{- toYaml .Values.elk.image | nindent 12 }}
+          env:
+            NUXT_PUBLIC_DEFAULT_SERVER: {{ .Values.elk.mastodonServer | quote }}
+            NUXT_PUBLIC_SINGLE_INSTANCE: 'true'
+            PORT: '5314'
+            NUXT_STORAGE_FS_BASE: '/elk/data'
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ['ALL']
+            seccompProfile:
+              type: 'RuntimeDefault'
+          resources:
+            {{- toYaml .Values.elk.resources | nindent 12 }}
+          probes:
+            startup:
+              enabled: true
+              type: 'HTTP'
+              path: '/'
+              port: 5314
+              spec:
+                periodSeconds: 10
+                timeoutSeconds: 5
+                failureThreshold: 30
+            readiness:
+              enabled: true
+              type: 'HTTP'
+              path: '/'
+              port: 5314
+            liveness:
+              enabled: true
+              type: 'HTTP'
+              path: '/'
+              port: 5314
+{{- end }}
+
 service:
   bluesky:
     controller: 'bluesky'
@@ -790,6 +849,21 @@ service:
         port: 8100
         protocol: 'HTTP'
 {{- end }}
+{{- if .Values.elk.enabled }}
+  elk:
+    forceRename: 'fedi-elk'
+    controller: 'elk'
+    {{- if .Values.elk.service.clusterMesh.enabled }}
+    annotations:
+      service.cilium.io/global: 'true'
+      service.cilium.io/shared: {{ .Values.elk.service.clusterMesh.shared | quote }}
+      service.cilium.io/affinity: {{ .Values.elk.service.clusterMesh.affinity | quote }}
+    {{- end }}
+    ports:
+      http:
+        port: 5314
+        protocol: 'HTTP'
+{{- end }}
 
 persistence:
   bluesky-data:
@@ -805,6 +879,14 @@ persistence:
       bluesky:
         bluesky:
           - path: '/pds'
+{{- if .Values.elk.enabled }}
+  elk-data:
+    type: 'emptyDir'
+    advancedMounts:
+      elk:
+        elk:
+          - path: '/elk/data'
+{{- end }}
 
 route:
   bluesky:
@@ -882,6 +964,58 @@ route:
           - identifier: 'blueskyWeb'
             port: 8100
   {{- end }}
+{{- end }}
+{{- if .Values.elk.enabled }}
+  elk:
+    kind: 'HTTPRoute'
+    forceRename: 'elk'
+    labels:
+      wan-mode: 'public'
+      lan-mode: 'private'
+    hostnames:
+      - {{ .Values.elk.hostname | quote }}
+    parentRefs:
+      - kind: 'Gateway'
+        name: {{ .Values.gateway.name | quote }}
+        namespace: {{ .Values.gateway.namespace | quote }}
+        sectionName: {{ .Values.gateway.sectionName | quote }}
+    rules:
+      - matches:
+          - path:
+              type: 'PathPrefix'
+              value: '/'
+        timeouts:
+          request: '30s'
+          backendRequest: '15s'
+        backendRefs:
+          - identifier: 'elk'
+            port: 5314
+{{- if .Values.elk.gslb.enabled }}
+  elkGslb:
+    kind: 'HTTPRoute'
+    forceRename: 'fedi-elk-k8gb'
+    labels:
+      wan-mode: 'public'
+      lan-mode: 'private'
+    hostnames:
+      - {{ .Values.elk.gslb.hostname | quote }}
+    parentRefs:
+      - kind: 'Gateway'
+        name: {{ .Values.gateway.name | quote }}
+        namespace: {{ .Values.gateway.namespace | quote }}
+        sectionName: {{ .Values.gateway.sectionName | quote }}
+    rules:
+      - matches:
+          - path:
+              type: 'PathPrefix'
+              value: '/'
+        timeouts:
+          request: '30s'
+          backendRequest: '15s'
+        backendRefs:
+          - identifier: 'elk'
+            port: 5314
+{{- end }}
 {{- end }}
 {{- end }}
 {{- end }}
@@ -1393,6 +1527,16 @@ ONE_CLICK_SSO_LOGIN: 'true'
 {{- if .Values.bluesky.k8gb.enabled }}
 {{- $_ := set .Values.route "blueskyWebK8gb" (index $blueskyValues.route "blueskyWebK8gb") -}}
 {{- end }}
+{{- end }}
+{{- end }}
+{{- if and .Values.elk.enabled .Values.bluesky.enabled }}
+{{- $blueskyValues := include "bluesky.hardcodedValues" . | fromYaml -}}
+{{- $_ := set .Values.controllers "elk" (index $blueskyValues.controllers "elk") -}}
+{{- $_ := set .Values.service "elk" (index $blueskyValues.service "elk") -}}
+{{- $_ := set .Values.persistence "elk-data" (index $blueskyValues.persistence "elk-data") -}}
+{{- $_ := set .Values.route "elk" (index $blueskyValues.route "elk") -}}
+{{- if .Values.elk.gslb.enabled }}
+{{- $_ := set .Values.route "elkGslb" (index $blueskyValues.route "elkGslb") -}}
 {{- end }}
 {{- end }}
 {{- if .Values.tranquil.enabled }}

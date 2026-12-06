@@ -311,6 +311,33 @@ bluesky:
     limits:
       memory: '1Gi'
 
+elk:
+  enabled: true
+  hostname: 'elk.mylogin.social'
+  mastodonServer: 'https://mastodon.mylogin.space'
+  image:
+    repository: 'ghcr.io/elk-zone/elk'
+    tag: 'main@sha256:947505c4030bcaaab3bef05db520f756aaec3bbaab063a174820f2b3ec9a9f57'
+    pullPolicy: 'IfNotPresent'
+  replicas: 2
+  service:
+    clusterMesh:
+      enabled: true
+      shared: true
+      affinity: 'local'
+  gslb:
+    enabled: true
+    hostname: 'fedi-elk.gslb.mylogin.space'
+    strategy: 'roundRobin'
+    dnsTtlSeconds: 30
+  resources:
+    requests:
+      cpu: '100m'
+      memory: '128Mi'
+    limits:
+      cpu: '500m'
+      memory: '512Mi'
+
 tranquil:
   enabled: true
   hostname: 'tranquil-pds.mylogin.space'
