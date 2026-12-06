@@ -1,4 +1,4 @@
-{{- if .Values.mastodon.oidc.enabled }}
+{{- if and .Values.mastodon.enabled .Values.mastodon.oidc.enabled }}
 apiVersion: tf.upbound.io/v1beta1
 kind: Workspace
 metadata:

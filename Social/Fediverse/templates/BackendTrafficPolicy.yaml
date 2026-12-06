@@ -1,3 +1,4 @@
+{{- if .Values.mastodon.enabled }}
 {{- $mastodonRoute := include "bjw-s.common.lib.route.getByIdentifier" (dict "rootContext" . "id" "mastodon") | fromYaml -}}
 apiVersion: gateway.envoyproxy.io/v1alpha1
 kind: BackendTrafficPolicy
@@ -58,3 +59,4 @@ spec:
         baseInterval: '100ms'
         maxInterval: '500ms'
       timeout: '3s'
+{{- end }}

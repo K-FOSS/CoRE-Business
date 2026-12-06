@@ -3,13 +3,16 @@
 {{- $_ := set .Values "secretManagement" .Values.mastodon.secretManagement -}}
 {{- $_ := set .Values "monitoring" .Values.mastodon.monitoring -}}
 {{- $_ := required "cluster.name is required" .Values.cluster.name -}}
+{{- if .Values.mastodon.enabled }}
 {{- $_ := required "cluster.domain is required for Mastodon OTLP tracing" .Values.cluster.domain -}}
+{{- end }}
 {{- $_ := required "datacenter is required" .Values.datacenter -}}
 {{- $_ := required "region is required" .Values.region -}}
 {{- $_ := required "tenant.domain is required" .Values.tenant.domain -}}
 {{- $_ := required "tenant.mail is required" .Values.tenant.mail -}}
 {{- $_ := required "mail.server is required" .Values.mail.server -}}
 {{- $_ := required "mail.port is required" .Values.mail.port -}}
+{{- if .Values.mastodon.enabled }}
 {{- $_ := required "mastodon.domain is required" .Values.mastodon.domain -}}
 {{- if not (regexMatch "^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$" .Values.mastodon.domain) -}}
 {{- fail "mastodon.domain must be a public DNS hostname without scheme, port or wildcard" -}}
@@ -29,6 +32,7 @@
 {{- $_ := required "mastodon.psql.replica.host is required when a read replica is enabled" .Values.mastodon.psql.replica.host -}}
 {{- $_ := required "mastodon.psql.replica.database is required when a read replica is enabled" .Values.mastodon.psql.replica.database -}}
 {{- end }}
+{{- end }}
 {{- if .Values.bluesky.enabled }}
 {{- $_ := required "bluesky.hostname is required when Bluesky is enabled" .Values.bluesky.hostname -}}
 {{- if .Values.bluesky.web.enabled }}
@@ -47,6 +51,7 @@
 {{- end }}
 {{- end }}
 {{- define "app-template.hardcodedValues" -}}
+{{- if .Values.mastodon.enabled }}
 {{- $exporter := mergeOverwrite (dict "bindAddress" "0.0.0.0" "resources" (dict "requests" (dict "cpu" "10m" "memory" "64Mi") "limits" (dict "memory" "256Mi"))) (default dict .Values.mastodon.monitoring.exporter) -}}
 global:
   nameOverride: {{ .Release.Name | quote }}
@@ -563,6 +568,7 @@ controllers:
           limits:
             memory: '512Mi'
 
+{{- end }}
 {{- end }}
 {{- define "bluesky.hardcodedValues" -}}
 {{- if .Values.bluesky.enabled }}
@@ -1351,6 +1357,13 @@ OMNIAUTH_ONLY: {{ .Values.mastodon.oidc.only | quote }}
 ONE_CLICK_SSO_LOGIN: 'true'
 {{- end }}
 {{- end }}
+{{- $_ := set .Values "controllers" (default (dict) .Values.controllers) -}}
+{{- $_ := set .Values "service" (default (dict) .Values.service) -}}
+{{- $_ := set .Values "serviceMonitor" (default (dict) .Values.serviceMonitor) -}}
+{{- $_ := set .Values "podMonitor" (default (dict) .Values.podMonitor) -}}
+{{- $_ := set .Values "persistence" (default (dict) .Values.persistence) -}}
+{{- $_ := set .Values "route" (default (dict) .Values.route) -}}
+{{- if .Values.mastodon.enabled }}
 {{- $hardcodedValues := include "app-template.hardcodedValues" . | fromYaml -}}
 {{- $_ := mustMergeOverwrite .Values $hardcodedValues -}}
 {{- $_ := set .Values "controllers" $hardcodedValues.controllers -}}
@@ -1360,6 +1373,7 @@ ONE_CLICK_SSO_LOGIN: 'true'
 {{- $_ := set .Values "podMonitor" $mastodonResources.podMonitor -}}
 {{- $_ := set .Values "persistence" $mastodonResources.persistence -}}
 {{- $_ := set .Values "route" $mastodonResources.route -}}
+{{- end }}
 {{- if .Values.bluesky.enabled }}
 {{- $blueskyValues := include "bluesky.hardcodedValues" . | fromYaml -}}
 {{- $_ := set .Values.controllers "bluesky" (index $blueskyValues.controllers "bluesky") -}}

@@ -20,6 +20,7 @@ gateway:
   sectionName: 'https-myloginspace'
 
 mastodon:
+  enabled: true
   domain: ''
   maxTootChars: 5000
   maxProfileFields: 8

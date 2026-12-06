@@ -1,3 +1,4 @@
+{{- if .Values.mastodon.enabled }}
 {{- $_ := set .Values "secretManagement" .Values.mastodon.secretManagement -}}
 apiVersion: rbac.authorization.k8s.io/v1
 kind: Role
@@ -23,3 +24,4 @@ roleRef:
 subjects:
   - kind: ServiceAccount
     name: {{ printf "%s-%s" .Release.Name .Values.secretManagement.vapid.serviceAccountName | quote }}
+{{- end }}

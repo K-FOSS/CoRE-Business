@@ -46,6 +46,11 @@ streaming and Sidekiq at wave `20`, then runs post-deployment migrations at
 wave `30`. This matches the 4.7-to-5.0 upgrade path; back up PostgreSQL before
 reconciling the new image.
 
+Each top-level service is independently controlled by its `enabled` value:
+`mastodon.enabled`, `bluesky.enabled` and `tranquil.enabled`. Disabling a
+service removes its workloads, routes, identity claim, auxiliary secrets and
+service-specific supporting resources from the rendered chart.
+
 When `bluesky.enabled` is true, this chart also deploys the official
 [Bluesky Personal Data Server](https://github.com/bluesky-social/pds), using
 [AT Protocol](https://atproto.com/) defaults and its pinned image digest. Its
@@ -58,12 +63,18 @@ connection Secret. Set `bluesky.existingSecret` to retain the legacy complete
 Secret override. It does not use Mastodon’s PostgreSQL, Redis, Authentik or
 migration configuration; those remain scoped to the Mastodon path.
 The optional `bluesky.web` deployment provides a self-hosted Bluesky web client
-at `bsky.mylogin.space`, backed by the public Bluesky AppView and the existing
-PDS login flow. It uses the source-linked
-[social-app](https://github.com/bluesky-social/social-app) build published as
-an immutable image by [itaru2622/bluesky-selfhost-env](https://github.com/itaru2622/bluesky-selfhost-env).
-Users still enter `pds.mylogin.space` as their PDS when signing in; the web
-client hostname is not itself an AT Protocol PDS endpoint.
+at `bsky.mylogin.social`, backed by the public Bluesky AppView and the existing
+PDS login flow. The web client is configured with Tranquil as its AT Protocol
+PDS host, so its OAuth authorization and user session are handled by Tranquil;
+the public AppView remains used for app data. Users authenticate against
+`tranquil-pds.mylogin.space`; the web client hostname is not itself an AT
+Protocol PDS endpoint. It uses a pinned Witchsky source revision with OAuth
+metadata generated for `bsky.mylogin.social`. K8GB publishes the site-local
+GSLB target `bsky.gslb.mylogin.space`; ordinary DNS/CNAME configuration remains
+outside this chart. The image is built by the
+repository's [Witchsky Forgejo workflow](../../.forgejo/workflows/witchsky.yaml)
+from the upstream [Witchsky fork](https://tangled.org/maelstrom.dev/witchsky.app-fork)
+and published to the repository registry under the pinned source commit.
 
 When `tranquil.enabled` is true, the [Tranquil PDS](https://tangled.org/tranquil.farm/tranquil-pds)
 is deployed at `tranquil-pds.mylogin.space` with its own User, User-managed
