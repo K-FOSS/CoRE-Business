@@ -278,6 +278,11 @@ bluesky:
       tag: '9852b0a8996f749fccd29ef3e73408a433cc21cc'
       pullPolicy: 'IfNotPresent'
     replicas: 2
+    service:
+      clusterMesh:
+        enabled: true
+        shared: true
+        affinity: 'local'
     resources:
       requests:
         cpu: '100m'

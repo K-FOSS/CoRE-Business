@@ -779,6 +779,12 @@ service:
   blueskyWeb:
     forceRename: 'bsky-web'
     controller: 'blueskyWeb'
+    {{- if .Values.bluesky.web.service.clusterMesh.enabled }}
+    annotations:
+      service.cilium.io/global: 'true'
+      service.cilium.io/shared: {{ .Values.bluesky.web.service.clusterMesh.shared | quote }}
+      service.cilium.io/affinity: {{ .Values.bluesky.web.service.clusterMesh.affinity | quote }}
+    {{- end }}
     ports:
       http:
         port: 8100
