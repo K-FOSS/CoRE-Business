@@ -892,7 +892,6 @@ route:
   bluesky:
     kind: 'HTTPRoute'
     labels:
-      wan-mode: 'public'
       lan-mode: 'private'
     hostnames:
       - {{ .Values.bluesky.hostname | quote }}
@@ -918,7 +917,6 @@ route:
     kind: 'HTTPRoute'
     forceRename: 'bsky-web'
     labels:
-      wan-mode: 'public'
       lan-mode: 'private'
     hostnames:
       - {{ .Values.bluesky.web.hostname | quote }}
@@ -943,7 +941,6 @@ route:
     kind: 'HTTPRoute'
     forceRename: 'bsky-web-k8gb'
     labels:
-      wan-mode: 'public'
       lan-mode: 'private'
     hostnames:
       - {{ printf "%s.%s" (first (splitList "." .Values.bluesky.web.hostname)) .Values.bluesky.k8gb.domain | quote }}
@@ -970,7 +967,6 @@ route:
     kind: 'HTTPRoute'
     forceRename: 'elk'
     labels:
-      wan-mode: 'public'
       lan-mode: 'private'
     hostnames:
       - {{ .Values.elk.hostname | quote }}
@@ -995,7 +991,6 @@ route:
     kind: 'HTTPRoute'
     forceRename: 'fedi-elk-k8gb'
     labels:
-      wan-mode: 'public'
       lan-mode: 'private'
     hostnames:
       - {{ .Values.elk.gslb.hostname | quote }}
@@ -1211,7 +1206,6 @@ route:
   tranquil:
     kind: 'HTTPRoute'
     labels:
-      wan-mode: 'public'
       lan-mode: 'private'
     hostnames:
       - {{ .Values.tranquil.hostname | quote }}
@@ -1354,7 +1348,6 @@ route:
   mastodon:
     kind: 'HTTPRoute'
     labels:
-      wan-mode: 'public'
       lan-mode: 'private'
     hostnames:
       - {{ .Values.mastodon.domain | quote }}
