@@ -71,9 +71,22 @@ the public AppView remains used for app data. Users authenticate against
 Protocol PDS endpoint. It uses a pinned Witchsky source revision with OAuth
 metadata generated for `bsky.mylogin.social`. K8GB publishes the site-local
 GSLB target `bsky.gslb.mylogin.space`; ordinary DNS/CNAME configuration remains
-outside this chart. The image is built by the
+outside this chart. The `bsky-web` Service is exported through Cilium
+ClusterMesh with shared service state and local endpoint affinity. The image is
+built by the
 repository's [Witchsky Forgejo workflow](../../.forgejo/workflows/witchsky.yaml)
 from the upstream [Witchsky fork](https://tangled.org/maelstrom.dev/witchsky.app-fork)
+
+The optional Elk client is served at `elk.mylogin.social` and is configured as
+a single-instance client for `mastodon.mylogin.space`. Elk uses Mastodon OAuth;
+Mastodon then applies its existing Authentik OIDC flow, so Elk does not receive
+or store a second OIDC client secret. Its `fedi-elk` Service is exported through
+Cilium ClusterMesh with local endpoint affinity. K8GB publishes
+`fedi-elk.gslb.mylogin.space`; DNS must provide the external CNAME from
+`elk.mylogin.social` to that GSLB hostname. Browser CORS remains governed by
+the Mastodon API and OAuth endpoints; no wildcard CORS proxy is added here.
+Elk is built and published by the upstream [Elk project](https://github.com/elk-zone/elk)
+and uses its pinned GHCR image digest.
 and published to the repository registry under the pinned source commit.
 
 When `tranquil.enabled` is true, the [Tranquil PDS](https://tangled.org/tranquil.farm/tranquil-pds)
