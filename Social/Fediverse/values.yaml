@@ -315,6 +315,7 @@ elk:
   enabled: true
   hostname: 'elk.mylogin.social'
   mastodonServer: 'mastodon.mylogin.space'
+  singleInstance: true
   image:
     repository: 'ghcr.io/elk-zone/elk'
     tag: 'main@sha256:947505c4030bcaaab3bef05db520f756aaec3bbaab063a174820f2b3ec9a9f57'

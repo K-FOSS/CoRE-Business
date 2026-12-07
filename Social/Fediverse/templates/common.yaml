@@ -792,7 +792,7 @@ controllers:
             {{- toYaml .Values.elk.image | nindent 12 }}
           env:
             NUXT_PUBLIC_DEFAULT_SERVER: {{ .Values.elk.mastodonServer | quote }}
-            NUXT_PUBLIC_SINGLE_INSTANCE: 'true'
+            NUXT_PUBLIC_SINGLE_INSTANCE: {{ .Values.elk.singleInstance | quote }}
             PORT: '5314'
             NUXT_STORAGE_FS_BASE: '/elk/data'
           securityContext:
