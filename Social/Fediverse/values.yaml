@@ -227,6 +227,20 @@ mastodon:
           memory: '64Mi'
         limits:
           memory: '256Mi'
+    accountExporter:
+      enabled: true
+      handle: 'kjones'
+      image:
+        repository: 'quay.io/prometheuscommunity/json-exporter'
+        tag: 'v0.8.0@sha256:3aad20d41a0b31dfaaf7ab1a091440e92a82a61ef68b76750eac0ad50a983652'
+        pullPolicy: 'IfNotPresent'
+      resources:
+        requests:
+          cpu: '10m'
+          memory: '32Mi'
+        limits:
+          cpu: '100m'
+          memory: '128Mi'
     webDetailedMetrics: false
     sidekiqDetailedMetrics: false
   tracing:

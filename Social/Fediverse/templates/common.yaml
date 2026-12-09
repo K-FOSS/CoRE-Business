@@ -86,8 +86,80 @@ configMaps:
       'zz_omniauth_host.rb': |
         OmniAuth.config.full_host = {{ printf "https://%s" .Values.mastodon.domain | quote }}
 {{- end }}
+{{- if .Values.mastodon.monitoring.accountExporter.enabled }}
+  mastodon-account-exporter:
+    forceRename: 'mastodon-account-exporter'
+    includeInChecksum: true
+    includeChecksumInControllers: ['mastodonAccountExporter']
+    data:
+      'config.yml': |
+        modules:
+          mastodon_account:
+            metrics:
+              - name: mastodon_account_followers
+                path: '{ .followers_count }'
+                help: 'Number of followers for the configured Mastodon account.'
+                labels:
+                  account: {{ printf "%s@%s" .Values.mastodon.monitoring.accountExporter.handle .Values.mastodon.domain | quote }}
+              - name: mastodon_account_following
+                path: '{ .following_count }'
+                help: 'Number of accounts followed by the configured Mastodon account.'
+                labels:
+                  account: {{ printf "%s@%s" .Values.mastodon.monitoring.accountExporter.handle .Values.mastodon.domain | quote }}
+              - name: mastodon_account_statuses
+                path: '{ .statuses_count }'
+                help: 'Number of statuses posted by the configured Mastodon account.'
+                labels:
+                  account: {{ printf "%s@%s" .Values.mastodon.monitoring.accountExporter.handle .Values.mastodon.domain | quote }}
+              - name: mastodon_account_locked
+                path: '{ .locked }'
+                help: 'Whether the configured Mastodon account is locked.'
+                labels:
+                  account: {{ printf "%s@%s" .Values.mastodon.monitoring.accountExporter.handle .Values.mastodon.domain | quote }}
+              - name: mastodon_account_bot
+                path: '{ .bot }'
+                help: 'Whether the configured Mastodon account is marked as a bot.'
+                labels:
+                  account: {{ printf "%s@%s" .Values.mastodon.monitoring.accountExporter.handle .Values.mastodon.domain | quote }}
+{{- end }}
 
 controllers:
+{{- if .Values.mastodon.monitoring.accountExporter.enabled }}
+  mastodonAccountExporter:
+    replicas: 1
+    strategy: 'RollingUpdate'
+    rollingUpdate:
+      unavailable: 0
+      surge: 1
+    serviceAccount:
+      identifier: {{ .Release.Name | quote }}
+    containers:
+      exporter:
+        image:
+          {{- toYaml .Values.mastodon.monitoring.accountExporter.image | nindent 10 }}
+        args: ['--config.file=/config/config.yml']
+        ports:
+          - name: metrics
+            containerPort: 7979
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop: ['ALL']
+        resources:
+          {{- toYaml .Values.mastodon.monitoring.accountExporter.resources | nindent 10 }}
+        probes:
+          readiness:
+            enabled: true
+            type: 'HTTP'
+            path: '/'
+            port: 7979
+          liveness:
+            enabled: true
+            type: 'HTTP'
+            path: '/'
+            port: 7979
+{{- end }}
   web:
     annotations:
       argocd.argoproj.io/sync-wave: '20'
@@ -1231,6 +1303,14 @@ route:
 
 {{- define "mastodon.resources" -}}
 service:
+  {{- if .Values.mastodon.monitoring.accountExporter.enabled }}
+  mastodonAccountExporter:
+    controller: 'mastodonAccountExporter'
+    ports:
+      metrics:
+        port: 7979
+        protocol: 'HTTP'
+  {{- end }}
   web:
     controller: 'web'
     sessionAffinity: 'None'
@@ -1249,6 +1329,19 @@ service:
         protocol: 'HTTP'
         appProtocol: 'kubernetes.io/ws'
 serviceMonitor:
+  {{- if .Values.mastodon.monitoring.accountExporter.enabled }}
+  mastodonAccount:
+    enabled: true
+    service:
+      identifier: 'mastodonAccountExporter'
+    endpoints:
+      - port: 'metrics'
+        path: '/probe'
+        params:
+          module: ['mastodon_account']
+          target:
+            - {{ printf "https://%s/api/v1/accounts/lookup?acct=%s" .Values.mastodon.domain .Values.mastodon.monitoring.accountExporter.handle | quote }}
+  {{- end }}
   web:
     enabled: true
     service:
@@ -1272,6 +1365,20 @@ podMonitor:
       - port: 'metrics'
         path: '/metrics'
 persistence:
+  {{- if .Values.mastodon.monitoring.accountExporter.enabled }}
+  account-exporter-config:
+    type: 'configMap'
+    identifier: 'mastodon-account-exporter'
+    items:
+      - key: 'config.yml'
+        path: 'config.yml'
+    advancedMounts:
+      mastodonAccountExporter:
+        exporter:
+          - path: '/config/config.yml'
+            subPath: 'config.yml'
+            readOnly: true
+  {{- end }}
   {{- if .Values.mastodon.oidc.enabled }}
   omniauth-host:
     type: 'configMap'
