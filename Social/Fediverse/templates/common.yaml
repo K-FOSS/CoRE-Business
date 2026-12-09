@@ -126,6 +126,7 @@ configMaps:
 controllers:
 {{- if .Values.mastodon.monitoring.accountExporter.enabled }}
   mastodonAccountExporter:
+    forceRename: 'mastodon-account-exporter'
     replicas: 1
     strategy: 'RollingUpdate'
     rollingUpdate:
@@ -1306,6 +1307,7 @@ service:
   {{- if .Values.mastodon.monitoring.accountExporter.enabled }}
   mastodonAccountExporter:
     controller: 'mastodonAccountExporter'
+    forceRename: 'mastodon-account-exporter'
     ports:
       metrics:
         port: 7979
