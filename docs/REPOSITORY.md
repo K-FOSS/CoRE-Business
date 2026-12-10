@@ -394,15 +394,17 @@ discovery after reconciliation.
 
 [Fediverse social](../Social/Fediverse/README.md) is the repository's federated-
 social stack. Its current production components run the official Mastodon image
-with BJW-S Common 5.0.1, separate web, streaming and Sidekiq Deployments, a
+with BJW-S Common 5.0.1, a self-hosted Bluesky web client, separate web,
+streaming and Sidekiq Deployments, a
 migration hook, and a public Gateway API HTTPRoute. It is live
-at `mastodon.mylogin.space` and owned
+at `mastodon.mylogin.space` and `bsky.mylogin.social`, and owned
 by the [Fediverse ApplicationSet](https://github.com/K-FOSS/CoRE-Backplane/blob/main/Apps/Business/Social/Fediverse.yaml),
 whose merge generator selects `core-home1-talos-prod` for the `yvr` bare-metal
 site and deploys to `core-prod` with Lovely at `targetRevision: HEAD`.
 
-The chart also contains optional Bluesky PDS support under the `bluesky` values
-tree. PeerTube, Lemmy and similar federated services are planned additions to
+The chart also contains Bluesky PDS support under the `bluesky` values tree;
+the web client uses `bsky.mylogin.social` and the PDS remains at
+`pds.mylogin.space`. PeerTube, Lemmy and similar federated services are planned additions to
 this stack; they are not represented as active workloads until their own value
 layers and deployment resources are added.
 
