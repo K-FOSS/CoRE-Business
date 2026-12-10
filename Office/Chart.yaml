@@ -4,7 +4,7 @@ name: core-business-office
 
 dependencies:
   - name: common
-    version: 4.2.0
+    version: 4.3.0
     repository: https://bjw-s-labs.github.io/helm-charts/
 
   #
@@ -19,7 +19,7 @@ dependencies:
   # NextCloud
   #
   - name: nextcloud
-    version: '9.4.0'
+    version: '9.4.6'
     condition: nextcloud.enabled
     repository: https://nextcloud.github.io/helm/
 

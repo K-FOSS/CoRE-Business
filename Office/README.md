@@ -216,9 +216,9 @@ site-local certificate.
 
 ## Upstream projects
 
-- [Nextcloud website](https://nextcloud.com/), [administrator documentation](https://docs.nextcloud.com/server/latest/admin_manual/) and [pinned Helm chart 9.4.0](https://github.com/nextcloud/helm/tree/nextcloud-9.4.0/charts/nextcloud)
+- [Nextcloud website](https://nextcloud.com/), [administrator documentation](https://docs.nextcloud.com/server/latest/admin_manual/) and [pinned Helm chart 9.4.6](https://github.com/nextcloud/helm/tree/nextcloud-9.4.6/charts/nextcloud)
 - [Nextcloud background-job documentation](https://docs.nextcloud.com/server/stable/admin_manual/configuration_server/background_jobs_configuration.html) and [AI task-processing worker documentation](https://docs.nextcloud.com/server/stable/admin_manual/ai/overview.html)
-- [Pinned Nextcloud 35.0.2 Alpine FPM image](https://hub.docker.com/layers/library/nextcloud/35.0.2-fpm-alpine/images/sha256-ee5b5612f24984941cdfaeeccb073e048370fd1e44104719149820eae3e28419)
+- [Pinned Nextcloud 35.0.3 Alpine FPM image](https://hub.docker.com/layers/library/nextcloud/35.0.3-fpm-alpine/images/sha256-1db6fbf7264ba9284e9b804dbb7ad38af6f1e3fce8378238366c74956dfc07fe)
 - [MinIO website](https://min.io/), [documentation](https://min.io/docs/minio/kubernetes/upstream/) and [`aminueza/minio` Terraform provider](https://registry.terraform.io/providers/aminueza/minio/3.40.1/docs)
 - [Collabora Online website](https://www.collaboraonline.com/), [SDK documentation](https://sdk.collaboraonline.com/docs/) and [Helm chart](https://github.com/CollaboraOnline/online/tree/main/kubernetes/helm/collabora-online)
 - [Stirling website](https://www.stirling.com/), [documentation](https://docs.stirlingpdf.com/) and [source](https://github.com/Stirling-Tools/Stirling-PDF)
