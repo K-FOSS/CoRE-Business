@@ -72,6 +72,7 @@ serviceAccount:
     forceRename: {{ .Release.Name | quote }}
     enabled: true
   {{ .Values.secretManagement.vapid.serviceAccountName }}:
+    forceRename: {{ .Values.secretManagement.vapid.serviceAccountName | quote }}
     enabled: true
     annotations:
       argocd.argoproj.io/sync-wave: '-10'
@@ -1334,6 +1335,7 @@ serviceMonitor:
   {{- if .Values.mastodon.monitoring.accountExporter.enabled }}
   mastodonAccount:
     enabled: true
+    forceRename: 'mastodon-account'
     service:
       identifier: 'mastodonAccountExporter'
     endpoints:

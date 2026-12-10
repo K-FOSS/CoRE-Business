@@ -351,6 +351,13 @@ and a `PodMonitor` for Sidekiq through the pinned
 The Prometheus Operator must be installed by the platform and its selector must
 include these monitors in `core-prod`.
 
+The chart also runs a digest-pinned [Prometheus Community JSON exporter](https://github.com/prometheus-community/json_exporter)
+for the configured local account. It calls Mastodon’s public [account lookup
+API](https://docs.joinmastodon.org/methods/accounts/#lookup) for
+`kjones@mastodon.mylogin.space` and publishes follower, following, status,
+locked and bot metrics through a separate `ServiceMonitor`; `probe_success`
+indicates whether the lookup succeeded. No Mastodon access token is used.
+
 Detailed web-request and Sidekiq-job metrics are disabled by default to limit
 cardinality; enable `monitoring.webDetailedMetrics` or
 `monitoring.sidekiqDetailedMetrics` only after checking scrape volume. Separate
