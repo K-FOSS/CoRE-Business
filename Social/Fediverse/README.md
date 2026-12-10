@@ -303,13 +303,14 @@ five-replica ceiling matches the current five-node Home1 cluster. Web uses
 preferred pod anti-affinity and a `ScheduleAnyway` topology spread constraint,
 so the scheduler favors spreading replicas across nodes while allowing three
 or more web pods on one node when placement requires it. Streaming retains
-required pod anti-affinity and a `DoNotSchedule` topology spread constraint,
-keeping its replicas on separate worker nodes. Both use the configured
-hostname topology key. Their HPAs target 70% CPU and 75% memory. They can scale
-up by at most two pods per minute and wait ten minutes before scaling down,
-removing at most one pod every five minutes. These limits are configurable in
-the controller autoscaling values in `values.yaml`; if fewer than five
-eligible worker nodes are available, streaming replicas may remain Pending.
+preferred pod anti-affinity and a `DoNotSchedule` topology spread constraint,
+so the scheduler favors spreading replicas across worker nodes while allowing
+multiple streaming replicas on one node when the available topology requires
+it. Both use the configured hostname topology key. Their HPAs target 70% CPU
+and 75% memory. They can scale up by at most two pods per minute and wait ten
+minutes before scaling down, removing at most one pod every five minutes.
+These limits are configurable in the controller autoscaling values in
+`values.yaml`.
 
 Tranquil autoscaling uses the `tranquil` container's CPU and memory, keeps two
 replicas minimum and allows up to four, with the same scale-up and scale-down

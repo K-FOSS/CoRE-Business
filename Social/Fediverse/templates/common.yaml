@@ -308,13 +308,15 @@ controllers:
         secret.reloader.stakater.com/reload: {{ .Values.mastodon.user.s3CredentialsSecretName | quote }}
       affinity:
         podAntiAffinity:
-          requiredDuringSchedulingIgnoredDuringExecution:
-            - labelSelector:
-                matchLabels:
-                  app.kubernetes.io/controller: 'streaming'
-                  app.kubernetes.io/instance: {{ .Release.Name | quote }}
-                  app.kubernetes.io/name: {{ .Release.Name | quote }}
-              topologyKey: {{ .Values.mastodon.scheduling.topologyKey | quote }}
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              podAffinityTerm:
+                labelSelector:
+                  matchLabels:
+                    app.kubernetes.io/controller: 'streaming'
+                    app.kubernetes.io/instance: {{ .Release.Name | quote }}
+                    app.kubernetes.io/name: {{ .Release.Name | quote }}
+                topologyKey: {{ .Values.mastodon.scheduling.topologyKey | quote }}
       topologySpreadConstraints:
         - maxSkew: 1
           topologyKey: {{ .Values.mastodon.scheduling.topologyKey | quote }}
