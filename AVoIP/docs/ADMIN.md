@@ -487,7 +487,7 @@ numbers appeared after explicit identity-header forwarding was deployed.
 
 The YVR management URL is
 <https://avoip-admin.core-home1-talos-prod.home1.yvr.resolvemy.host/>.
-The inbox remains <https://sms.resolvemy.host/inbox>.
+The inbox remains <https://sms.mylogin.space/inbox>.
 
 YXL has two available admin replicas, but its earlier authentication sync is
 still waiting for the Workspace to become healthy. Its DNS and proxy attachment

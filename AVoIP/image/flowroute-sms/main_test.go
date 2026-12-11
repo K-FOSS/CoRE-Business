@@ -19,8 +19,8 @@ func TestAuthorizedNumber(t *testing.T) {
 }
 
 func TestSameOrigin(t *testing.T) {
-	r := httptest.NewRequest(http.MethodPost, "https://sms.resolvemy.host/api/messages", nil)
-	r.Header.Set("Origin", "https://sms.resolvemy.host")
+	r := httptest.NewRequest(http.MethodPost, "https://sms.mylogin.space/api/messages", nil)
+	r.Header.Set("Origin", "https://sms.mylogin.space")
 	if !sameOrigin(r) {
 		t.Fatal("same origin send should pass")
 	}

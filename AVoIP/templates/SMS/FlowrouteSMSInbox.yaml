@@ -4,7 +4,6 @@
 {{- $_ := required "flowrouteSMS.hostname is required when inbox is enabled" $hostname -}}
 {{- $_ := required "flowrouteSMS.inbox.providerConfigRef is required when inbox is enabled" $inbox.providerConfigRef -}}
 {{- $workspace := $inbox.workspaceName -}}
-{{- $allowedOrigins := join " " $inbox.cors.allowedOrigins -}}
 {{- $slug := printf "core-sms-inbox-%s-%s-%s-managed" $.Values.region $.Values.datacenter $.Values.cluster.name -}}
 {{- $name := default "CoRE SMS Inbox" $inbox.displayName -}}
 ---
@@ -221,11 +220,7 @@ spec:
           name: '{{ include "avoip.resourceNameWithSuffix" (dict "root" . "suffix" "flowroute-sms-web") }}'
           port: 8080
       filters:
-        - type: ResponseHeaderModifier
-          responseHeaderModifier:
-            set:
-              - name: content-security-policy
-                value: "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'self' {{ $allowedOrigins }}"
+        {{- include "avoip.sms.inbox.securityFilters" . | nindent 8 }}
     - matches:
         - path:
             type: 'Exact'
@@ -242,9 +237,5 @@ spec:
           name: '{{ include "avoip.resourceNameWithSuffix" (dict "root" . "suffix" "flowroute-sms-api") }}'
           port: 8080
       filters:
-        - type: ResponseHeaderModifier
-          responseHeaderModifier:
-            set:
-              - name: content-security-policy
-                value: "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'self' {{ $allowedOrigins }}"
+        {{- include "avoip.sms.inbox.securityFilters" . | nindent 8 }}
 {{- end }}

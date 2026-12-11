@@ -2,7 +2,7 @@
 {{- if .Values.flowrouteSMS.enabled -}}
 {{- $settings := .Values.flowrouteSMS -}}
 {{- if ne .Values.region $settings.primaryRegion -}}
-  {{- if eq $settings.hostname "sms.resolvemy.host" -}}
+  {{- if eq $settings.hostname "sms.mylogin.space" -}}
     {{- fail "flowrouteSMS.hostname must be site-specific outside the primary region" -}}
   {{- end -}}
   {{- if and $settings.media.enabled (eq $settings.media.hostname "sms-media.resolvemy.host") -}}
