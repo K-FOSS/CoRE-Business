@@ -13,8 +13,8 @@ spec:
   loadBalancer:
     type: LeastRequest
   circuitBreaker:
-    maxPendingRequests: 0
-    maxParallelRequests: {{ .Values.cyberchef.nginx.workerProcesses }}
+    maxPendingRequests: 1024
+    maxParallelRequests: 1024
   compressor:
     - minContentLength: 4096
       type: Zstd
