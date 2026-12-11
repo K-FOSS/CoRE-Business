@@ -480,6 +480,15 @@ nextcloud:
 
   enabled: true
 
+  cors:
+    allowedOrigins:
+      - 'https://office.mylogin.space'
+      - 'https://sms.mylogin.space'
+      - 'https://dawarich.mylogin.space'
+      - 'https://photos.mylogin.space'
+      - 'https://cyberchef.mylogin.space'
+      - 'https://home.mylogin.space'
+
   ## Official nextcloud image version
   ## ref: https://hub.docker.com/r/library/nextcloud/tags/
   ##

@@ -75,16 +75,8 @@ spec:
             add:
               - name: strict-transport-security
                 value: max-age=31536000
-              - name: access-control-allow-origin
-                value: 'https://office.mylogin.space'
-              - name: access-control-allow-credentials
-                value: 'true'
-              - name: access-control-allow-methods
-                value: 'GET, POST, DELETE, OPTIONS'
-              - name: access-control-allow-headers
-                value: 'Content-Type, X-Requested-With, X-CSRF-Token'
               - name: content-security-policy
-                value: "frame-src 'self' https://sms.mylogin.space https://sms.resolvemy.host"
+                value: "frame-src 'self' {{ join " " .Values.nextcloud.cors.allowedOrigins }}"
       backendRefs:
         - group: ''
           kind: Service

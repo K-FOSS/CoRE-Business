@@ -1,0 +1,26 @@
+{{- if .Values.nextcloud.enabled }}
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: SecurityPolicy
+metadata:
+  name: office-ingress-cors
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: office-ingress
+  cors:
+    allowOrigins:
+      {{- range .Values.nextcloud.cors.allowedOrigins }}
+      - {{ . | quote }}
+      {{- end }}
+    allowMethods:
+      - 'GET'
+      - 'POST'
+      - 'DELETE'
+      - 'OPTIONS'
+    allowHeaders:
+      - 'Content-Type'
+      - 'X-Requested-With'
+      - 'X-CSRF-Token'
+    allowCredentials: true
+{{- end }}
