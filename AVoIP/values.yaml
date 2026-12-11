@@ -219,7 +219,13 @@ flowrouteSMS:
   # must override the default public SMS and media hostnames.
   enabled: true
   replicas: 2
-  hostname: 'sms.mylogin.space'
+  hostname: 'sms.resolvemy.host'
+  k8gb:
+    enabled: true
+    hostname: 'sms-webhook.gslb.mylogin.space'
+    strategy: 'failover'
+    primaryGeoTag: 'yvr'
+    dnsTtlSeconds: 30
   primaryRegion: 'yvr'
   gatewayPods:
     namespace: 'kube-system'
@@ -313,7 +319,7 @@ flowrouteSMS:
     cors:
       allowedOrigins:
         - 'https://office.mylogin.space'
-    hostname: ''
+    hostname: 'sms.mylogin.space'
     providerConfigRef: 'authentik'
     accessGroup: 'AVoIP Users'
     adminGroup: 'AVoIP Admins'
