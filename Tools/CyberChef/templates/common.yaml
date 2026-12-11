@@ -61,7 +61,7 @@ controllers:
           liveness:
             enabled: true
             type: HTTP
-            path: /
+            path: /healthz
             port: 8080
             spec:
               periodSeconds: 30
@@ -70,7 +70,7 @@ controllers:
           readiness:
             enabled: true
             type: HTTP
-            path: /
+            path: /healthz
             port: 8080
             spec:
               periodSeconds: 10
@@ -79,7 +79,7 @@ controllers:
           startup:
             enabled: true
             type: HTTP
-            path: /
+            path: /healthz
             port: 8080
             spec:
               periodSeconds: 5
@@ -129,6 +129,25 @@ configMaps:
           include /etc/nginx/conf.d/*.conf;
         }
 
+      default.conf: |-
+        server {
+          listen 8080;
+          listen [::]:8080;
+          server_name _;
+          root /usr/share/nginx/html;
+          index index.html;
+
+          location = /healthz {
+            access_log off;
+            default_type text/plain;
+            return 200 'ok\n';
+          }
+
+          location / {
+            try_files $uri $uri/ /index.html;
+          }
+        }
+
 persistence:
   cyberchef-nginx:
     type: configMap
@@ -138,6 +157,9 @@ persistence:
         cyberchef:
           - path: '/etc/nginx/nginx.conf'
             subPath: 'nginx.conf'
+            readOnly: true
+          - path: '/etc/nginx/conf.d/default.conf'
+            subPath: 'default.conf'
             readOnly: true
 
 networkpolicies:

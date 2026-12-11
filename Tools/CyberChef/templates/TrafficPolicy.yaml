@@ -1,4 +1,5 @@
 {{- $cyberchefRoute := include "bjw-s.common.lib.route.getByIdentifier" (dict "rootContext" . "id" "cyberchef") | fromYaml -}}
+{{- $cyberchefK8gbRoute := include "bjw-s.common.lib.route.getByIdentifier" (dict "rootContext" . "id" "cyberchef-k8gb") | fromYaml -}}
 apiVersion: gateway.envoyproxy.io/v1alpha1
 kind: BackendTrafficPolicy
 metadata:
@@ -9,6 +10,11 @@ spec:
   timeout:
     http:
       requestTimeout: 60s
+  loadBalancer:
+    type: LeastRequest
+  circuitBreaker:
+    maxPendingRequests: 0
+    maxParallelRequests: {{ .Values.cyberchef.nginx.workerProcesses }}
   compressor:
     - minContentLength: 4096
       type: Zstd
@@ -23,3 +29,8 @@ spec:
     - group: gateway.networking.k8s.io
       kind: HTTPRoute
       name: {{ $cyberchefRoute.name }}
+    {{- if .Values.k8gb.enabled }}
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: {{ $cyberchefK8gbRoute.name }}
+    {{- end }}
