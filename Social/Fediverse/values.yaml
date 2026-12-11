@@ -23,6 +23,7 @@ mastodon:
   enabled: true
   domain: ''
   maxTootChars: 5000
+  maxPinnedStatuses: 15
   maxProfileFields: 8
   gateway:
     # The streaming endpoint uses long-lived SSE/WebSocket connections and
@@ -31,11 +32,11 @@ mastodon:
     webBackendRequestTimeout: '15s'
   image:
     repository: 'ghcr.io/glitch-soc/mastodon'
-    tag: 'v5.0.0@sha256:3f2ca4e2c2a08f56f1c2ec7033b5a720712cc3320bfdc5f01c612a44c42df239'
+    tag: 'v5.0.1@sha256:205ccc59029e24729fbecc8e6c067d6fb8f7ea5d174b7fcd2b4b84acc509ca49'
     pullPolicy: 'IfNotPresent'
   streamingImage:
     repository: 'ghcr.io/mastodon/mastodon-streaming'
-    tag: 'v5.0.0@sha256:aae5cc3e9022c47dcfab6c3cd98944e4aff65a8d7a4e96d1bffba1e8bb2b44bf'
+    tag: 'v5.0.1@sha256:4ee8f1712231d2d84a720684d5656c4e536e18283fcfc4c775d5c17ac26a5bd5'
     pullPolicy: 'IfNotPresent'
   user:
     name: 'mastodon'

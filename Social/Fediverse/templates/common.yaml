@@ -1504,6 +1504,7 @@ valueFrom:
 LOCAL_DOMAIN: {{ .Values.mastodon.domain | quote }}
 WEB_DOMAIN: {{ .Values.mastodon.domain | quote }}
 MAX_TOOT_CHARS: {{ .Values.mastodon.maxTootChars | quote }}
+MAX_PINNED_TOOTS: {{ .Values.mastodon.maxPinnedStatuses | quote }}
 MAX_PROFILE_FIELDS: {{ .Values.mastodon.maxProfileFields | quote }}
 RAILS_ENV: 'production'
 NODE_ENV: 'production'
