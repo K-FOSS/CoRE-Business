@@ -27,9 +27,10 @@ third-party network origins are not allowed.
 infrastructure clusters and deploys to `core-prod` without Lovely-injected
 values. Site-specific gateway, domain, replica, image and resource settings are
 kept in `values.yaml`; the rendered workload configuration lives in
-`templates/common.yaml`. The image uses the digest-qualified `11.5.0` release
-`sha256:fa74354a9c5dd014c8dacee843eb9218fb13465d678d8b049e97bc26a69a1640`;
-preserve digest pinning when updating it. The chart creates a dedicated
+`templates/common.yaml`. The image uses the digest-qualified `11.6.0` release
+`sha256:847b3a20804815014babe9cfa628a1fd1980d92f98240f48cfc6c8e2f5ff7a14`;
+the Renovate Docker hint beside the value should be preserved when updating it.
+The chart creates a dedicated
 ServiceAccount but does not mount its token. The pod and container use a
 non-root, RuntimeDefault seccomp profile with privilege escalation and Linux
 capabilities disabled. HTTP startup, readiness and liveness probes check the

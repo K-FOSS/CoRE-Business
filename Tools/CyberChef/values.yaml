@@ -19,7 +19,8 @@ cyberchef:
 
   image:
     repository: ghcr.io/gchq/cyberchef
-    tag: '11.5.0@sha256:fa74354a9c5dd014c8dacee843eb9218fb13465d678d8b049e97bc26a69a1640'
+    # renovate: datasource=docker depName=ghcr.io/gchq/cyberchef
+    tag: '11.6.0@sha256:847b3a20804815014babe9cfa628a1fd1980d92f98240f48cfc6c8e2f5ff7a14'
     pullPolicy: 'IfNotPresent'
 
   resources:
