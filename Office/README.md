@@ -69,6 +69,9 @@ Nextcloud OpenMetrics endpoint. The upstream projects are
   20,000-file script table, preserved comments, and 60-second timestamp
   validation. The timestamp validation keeps Nextcloud app updates visible
   without requiring a pod restart; OPcache is reset when the pod restarts.
+- CPU limits are set to 2 cores for the PHP-FPM-based web, task-worker, and
+  CronJob containers, and 500m for the two-worker nginx sidecar. The task
+  worker and CronJob inherit the main Nextcloud resource profile.
 - The CronJob runs `php -f /var/www/html/cron.php` with
   `concurrencyPolicy: Forbid`, `OnFailure` pod restarts, two retries and bounded
   history. It has no short active deadline, so a legitimate longer cron run is
