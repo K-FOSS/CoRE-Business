@@ -160,6 +160,11 @@ application slug, and the strict redirect is
 redirect are derived from the same domain setting. See
 [SnapOtter 2.3.0 OIDC documentation](https://github.com/snapotter-hq/SnapOtter/blob/v2.3.0/apps/docs/guide/oidc.md).
 
+The route permits `office.mylogin.space` to embed Conversions through the
+values-driven `snapotter.allowedFrameAncestors` list. It removes a conflicting
+`X-Frame-Options` response and sets the corresponding CSP `frame-ancestors`
+policy.
+
 Grant SSO access by adding approved users to `SnapOtter Users` in Authentik.
 The group is not a superuser group, and both application and entitlement are
 bound to it. SnapOtter auto-creates ordinary `user` accounts on first SSO

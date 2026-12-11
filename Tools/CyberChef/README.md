@@ -21,7 +21,8 @@ remove upstream `Set-Cookie` response headers. They also set a route-scoped
 Content Security Policy that permits network assets, media, scripts, workers and
 connections only from the CyberChef origin. `data:` and `blob:` remain allowed
 only for browser-local image/font and worker behavior required by the client;
-third-party network origins are not allowed. The one required inline bootstrap
+third-party network origins are not allowed. Browser-local frames are explicitly
+allowed for CyberChef’s empty-source frame behavior. The one required inline bootstrap
 script is allowed by its exact SHA-256 CSP hash rather than enabling arbitrary
 inline scripts. After a CyberChef image update, developers should refresh that
 hash from the new pinned image with:
