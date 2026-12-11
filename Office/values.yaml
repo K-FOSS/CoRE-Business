@@ -492,6 +492,61 @@ nextcloud:
     - 'https://home.mylogin.space'
     - 'https://conotter.mylogin.space'
 
+  httpRoute:
+    enabled: true
+    apiVersion: gateway.networking.k8s.io/v1
+    kind: HTTPRoute
+    labels:
+      wan-mode: 'public'
+      lan-mode: 'private'
+    hostnames:
+      - 'office.mylogin.space'
+    parentRefs:
+      - group: gateway.networking.k8s.io
+        kind: Gateway
+        namespace: 'core-prod'
+        name: 'main-gw'
+        sectionName: 'https-myloginspace'
+    wellKnown:
+      enabled: true
+    rules:
+      - matches:
+          - path:
+              type: PathPrefix
+              value: '/.well-known/webfinger'
+        filters:
+          - type: RequestRedirect
+            requestRedirect:
+              path:
+                type: ReplaceFullPath
+                replaceFullPath: '/nextcloud/index.php/.well-known/webfinger'
+              statusCode: 301
+      - matches:
+          - path:
+              type: PathPrefix
+              value: '/.well-known/nodeinfo'
+        filters:
+          - type: RequestRedirect
+            requestRedirect:
+              path:
+                type: ReplaceFullPath
+                replaceFullPath: '/nextcloud/index.php/.well-known/nodeinfo'
+              statusCode: 301
+        timeouts:
+          request: 120s
+          backendRequest: 100s
+      - filters:
+          - type: ResponseHeaderModifier
+            responseHeaderModifier:
+              add:
+                - name: 'strict-transport-security'
+                  value: 'max-age=31536000'
+                - name: 'content-security-policy'
+                  value: "frame-src 'self' https://sms.mylogin.space https://dawarich.mylogin.space https://photos.mylogin.space https://cyberchef.mylogin.space https://home.mylogin.space https://conotter.mylogin.space; frame-ancestors 'self'"
+        timeouts:
+          request: 120s
+          backendRequest: 100s
+
   ## Official nextcloud image version
   ## ref: https://hub.docker.com/r/library/nextcloud/tags/
   ##
