@@ -568,10 +568,17 @@ nextcloud:
     # Will be injected in /usr/local/etc/php/conf.d for apache image and in /usr/local/etc/php-fpm.d when nginx.enabled: true
     phpConfigs:
       opcache.ini: |-
-        ; Nextcloud reports the default 128 MiB OPcache pool as nearly full.
-        opcache.memory_consumption=256
+        ; Keep OPcache enabled for both web requests and CLI cron/occ commands.
+        opcache.enable=1
+        opcache.enable_cli=1
+        opcache.memory_consumption=512
         opcache.interned_strings_buffer=16
         opcache.max_accelerated_files=20000
+        opcache.save_comments=1
+        opcache.validate_timestamps=1
+        opcache.revalidate_freq=60
+        opcache.jit=off
+        opcache.jit_buffer_size=0
       docker-php-ext-pdo_pgsql.ini: |-
         extension=pdo_pgsql
 
@@ -1331,6 +1338,8 @@ nextcloud:
       default: false
 
       custom: |-
+        worker_processes 2;
+
         upstream php-handler {
             server unix:/var/run/php-fpm/nextcloud.sock;
         }
@@ -1495,6 +1504,7 @@ nextcloud:
         cpu: 100m
         memory: 64Mi
       limits:
+        cpu: '500m'
         memory: 4Gi
 
   internalDatabase:
@@ -1645,7 +1655,7 @@ nextcloud:
     # resources, such as Minikube. If you do want to specify resources, uncomment the following
     # lines, adjust them as necessary, and remove the curly braces after 'resources:'.
     limits:
-      cpu: '4'
+      cpu: '2'
       memory: 4G
     requests:
       cpu: 100m
