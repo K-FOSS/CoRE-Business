@@ -4,6 +4,7 @@
 {{- $_ := required "flowrouteSMS.hostname is required when inbox is enabled" $hostname -}}
 {{- $_ := required "flowrouteSMS.inbox.providerConfigRef is required when inbox is enabled" $inbox.providerConfigRef -}}
 {{- $workspace := $inbox.workspaceName -}}
+{{- $allowedOrigins := join " " $inbox.cors.allowedOrigins -}}
 {{- $slug := printf "core-sms-inbox-%s-%s-%s-managed" $.Values.region $.Values.datacenter $.Values.cluster.name -}}
 {{- $name := default "CoRE SMS Inbox" $inbox.displayName -}}
 ---
@@ -154,6 +155,21 @@ spec:
           name: '{{ $inbox.authentikOutpost.name }}'
           port: {{ $inbox.authentikOutpost.port }}
       path: '/outpost.goauthentik.io/auth/envoy'
+  cors:
+    allowOrigins:
+      {{- range .Values.flowrouteSMS.inbox.cors.allowedOrigins }}
+      - {{ . | quote }}
+      {{- end }}
+    allowMethods:
+      - 'GET'
+      - 'POST'
+      - 'DELETE'
+      - 'OPTIONS'
+    allowHeaders:
+      - 'Content-Type'
+      - 'X-Requested-With'
+      - 'X-CSRF-Token'
+    allowCredentials: true
 ---
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
@@ -208,16 +224,8 @@ spec:
         - type: ResponseHeaderModifier
           responseHeaderModifier:
             set:
-              - name: access-control-allow-origin
-                value: 'https://office.mylogin.space'
-              - name: access-control-allow-credentials
-                value: 'true'
-              - name: access-control-allow-methods
-                value: 'GET, POST, DELETE, OPTIONS'
-              - name: access-control-allow-headers
-                value: 'Content-Type, X-Requested-With, X-CSRF-Token'
               - name: content-security-policy
-                value: "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'self' https://office.mylogin.space"
+                value: "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'self' {{ $allowedOrigins }}"
     - matches:
         - path:
             type: 'Exact'
@@ -237,14 +245,6 @@ spec:
         - type: ResponseHeaderModifier
           responseHeaderModifier:
             set:
-              - name: access-control-allow-origin
-                value: 'https://office.mylogin.space'
-              - name: access-control-allow-credentials
-                value: 'true'
-              - name: access-control-allow-methods
-                value: 'GET, POST, DELETE, OPTIONS'
-              - name: access-control-allow-headers
-                value: 'Content-Type, X-Requested-With, X-CSRF-Token'
               - name: content-security-policy
-                value: "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'self' https://office.mylogin.space"
+                value: "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'self' {{ $allowedOrigins }}"
 {{- end }}

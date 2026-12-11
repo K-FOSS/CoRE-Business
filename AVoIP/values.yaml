@@ -310,6 +310,9 @@ flowrouteSMS:
   inbox:
     enabled: true
     frameAncestor: 'https://office.mylogin.space'
+    cors:
+      allowedOrigins:
+        - 'https://office.mylogin.space'
     hostname: ''
     providerConfigRef: 'authentik'
     accessGroup: 'AVoIP Users'

@@ -666,9 +666,11 @@ rejected. The chat UI renders images inline, opens them in an accessible dialog,
 and provides Download under the attachment three-dot menu.
 See the [SMS provider and MMS guide](docs/FLOWROUTE-SMS.md#groups-administrative-access-and-providers)
 for provider limits and the current inbound MMS support boundary.
-The web response allows framing only by `https://office.mylogin.space` and
-itself; configure `flowrouteSMS.inbox.frameAncestor` for another trusted
-Nextcloud origin. The [AVoIP ApplicationSet](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Business/AVoIP.yaml)
+The web response allows framing only by the origins in
+`flowrouteSMS.inbox.cors.allowedOrigins` and itself; configure
+`flowrouteSMS.inbox.frameAncestor` for the trusted Nextcloud origin used by
+the legacy integration. The same origin array drives the Envoy CORS policy and
+the route CSP. The [AVoIP ApplicationSet](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Business/AVoIP.yaml)
 injects the YVR site values.
 
 FreeSWITCH SIP debug and tracing are controlled at runtime from the Admin
