@@ -64,13 +64,15 @@ Nextcloud OpenMetrics endpoint. The upstream projects are
   data PVC stays on the same node. The old standalone ReplicaSet has a different
   component selector; normal Argo CD pruning removes it during the kind change,
   and it cannot adopt the new Deployment's pods.
-- The nginx sidecar is explicitly configured with two worker processes.
+- The nginx sidecar is started with two worker processes through a global
+  `nginx -g` override; the custom Nextcloud server configuration is mounted
+  under `conf.d` and therefore contains only directives valid in that context.
   PHP OPcache is enabled for web and CLI execution with a 512 MiB pool, a
   20,000-file script table, preserved comments, and 60-second timestamp
   validation. The timestamp validation keeps Nextcloud app updates visible
   without requiring a pod restart; OPcache is reset when the pod restarts.
 - CPU limits are set to 2 cores for the PHP-FPM-based web, task-worker, and
-  CronJob containers, and 500m for the two-worker nginx sidecar. The task
+  CronJob containers, and 500m for the nginx sidecar. The task
   worker and CronJob inherit the main Nextcloud resource profile.
 - The CronJob runs `php -f /var/www/html/cron.php` with
   `concurrencyPolicy: Forbid`, `OnFailure` pod restarts, two retries and bounded
