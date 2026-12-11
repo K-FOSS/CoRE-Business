@@ -1,0 +1,13 @@
+{{- define "cyberchef.routeSecurityFilters" -}}
+- type: RequestHeaderModifier
+  requestHeaderModifier:
+    remove:
+      - 'Cookie'
+- type: ResponseHeaderModifier
+  responseHeaderModifier:
+    remove:
+      - 'Set-Cookie'
+    set:
+      - name: 'Content-Security-Policy'
+        value: "default-src 'self'; base-uri 'self'; object-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self'; worker-src 'self' blob:; connect-src 'self'; frame-ancestors 'self'"
+{{- end -}}

@@ -139,6 +139,8 @@ route:
           - path:
               type: PathPrefix
               value: /
+        filters:
+          {{- include "cyberchef.routeSecurityFilters" . | nindent 10 }}
         backendRefs:
           - kind: Service
             identifier: cyberchef
@@ -167,6 +169,8 @@ route:
           - path:
               type: PathPrefix
               value: /
+        filters:
+          {{- include "cyberchef.routeSecurityFilters" . | nindent 10 }}
         backendRefs:
           - kind: Service
             identifier: cyberchef

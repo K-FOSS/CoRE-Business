@@ -16,6 +16,13 @@ a `ZoneDelegation`, so it does not change parent-zone delegation records. See th
 [K8GB resource reference documentation](https://www.k8gb.io/latest/resource_ref/)
 and [dynamic zone documentation](https://www.k8gb.io/latest/dynamic_zones/).
 
+Both HTTPRoutes remove incoming `Cookie` headers before forwarding requests and
+remove upstream `Set-Cookie` response headers. They also set a route-scoped
+Content Security Policy that permits network assets, media, scripts, workers and
+connections only from the CyberChef origin. `data:` and `blob:` remain allowed
+only for browser-local image/font and worker behavior required by the client;
+third-party network origins are not allowed.
+
 [The Cyberchef ApplicationSet](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Business/Tools/Cyberchef.yaml) selects YVR bare-metal
 infrastructure clusters and deploys to `core-prod` without Lovely-injected
 values. Site-specific gateway, domain, replica, image and resource settings are
