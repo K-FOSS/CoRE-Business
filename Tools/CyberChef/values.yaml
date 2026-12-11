@@ -23,6 +23,9 @@ cyberchef:
     tag: '11.6.0@sha256:847b3a20804815014babe9cfa628a1fd1980d92f98240f48cfc6c8e2f5ff7a14'
     pullPolicy: 'IfNotPresent'
 
+  nginx:
+    workerProcesses: 2
+
   resources:
     requests:
       cpu: '25m'

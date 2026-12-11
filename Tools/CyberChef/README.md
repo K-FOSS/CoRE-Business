@@ -30,7 +30,10 @@ kept in `values.yaml`; the rendered workload configuration lives in
 `templates/common.yaml`. The image uses the digest-qualified `11.6.0` release
 `sha256:847b3a20804815014babe9cfa628a1fd1980d92f98240f48cfc6c8e2f5ff7a14`;
 the Renovate Docker hint beside the value should be preserved when updating it.
-The chart creates a dedicated
+The chart replaces the image's main nginx configuration with a managed config
+that keeps exactly two nginx worker processes, preserves the unprivileged
+`/tmp` PID and temporary paths, and includes the image-provided `conf.d` server
+configuration. The chart creates a dedicated
 ServiceAccount but does not mount its token. The pod and container use a
 non-root, RuntimeDefault seccomp profile with privilege escalation and Linux
 capabilities disabled. HTTP startup, readiness and liveness probes check the

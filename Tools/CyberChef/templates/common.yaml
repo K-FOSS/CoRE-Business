@@ -102,6 +102,44 @@ service:
         targetPort: 8080
         protocol: HTTP
 
+configMaps:
+  cyberchef-nginx:
+    enabled: true
+    data:
+      nginx.conf: |-
+        worker_processes {{ .Values.cyberchef.nginx.workerProcesses }};
+        pid /tmp/nginx.pid;
+
+        events {
+          worker_connections 1024;
+        }
+
+        http {
+          include /etc/nginx/mime.types;
+          default_type application/octet-stream;
+          access_log /dev/stdout;
+          error_log /dev/stderr notice;
+          sendfile on;
+          keepalive_timeout 65;
+          client_body_temp_path /tmp/client_temp;
+          proxy_temp_path /tmp/proxy_temp;
+          fastcgi_temp_path /tmp/fastcgi_temp;
+          uwsgi_temp_path /tmp/uwsgi_temp;
+          scgi_temp_path /tmp/scgi_temp;
+          include /etc/nginx/conf.d/*.conf;
+        }
+
+persistence:
+  cyberchef-nginx:
+    type: configMap
+    identifier: cyberchef-nginx
+    advancedMounts:
+      cyberchef:
+        cyberchef:
+          - path: '/etc/nginx/nginx.conf'
+            subPath: 'nginx.conf'
+            readOnly: true
+
 networkpolicies:
   cyberchef:
     enabled: true
