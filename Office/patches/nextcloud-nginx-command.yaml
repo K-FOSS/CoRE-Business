@@ -10,6 +10,8 @@ spec:
       containers:
         - name: nextcloud-nginx
           command:
-            - nginx
-            - '-g'
-            - 'daemon off;'
+            - /bin/sh
+            - '-ec'
+            - |-
+              sed -i -E 's/^[[:space:]]*worker_processes[[:space:]]+[^;]+;/worker_processes 2;/' /etc/nginx/nginx.conf
+              exec nginx -g 'daemon off;'
