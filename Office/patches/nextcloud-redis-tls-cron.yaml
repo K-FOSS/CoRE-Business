@@ -1,6 +1,14 @@
-- op: test
-  path: /spec/jobTemplate/spec/template/spec/containers/0/env/5/name
-  value: 'REDIS_URL'
-- op: replace
-  path: /spec/jobTemplate/spec/template/spec/containers/0/env/5/value
-  value: 'rediss://:$(REDIS_HOST_PASSWORD)@$(REDIS_HOST):$(REDIS_HOST_PORT)'
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: 'nextcloud-background-cron'
+spec:
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          containers:
+            - name: 'nextcloud-cron'
+              env:
+                - name: REDIS_URL
+                  value: 'rediss://:$(REDIS_HOST_PASSWORD)@$(REDIS_HOST):$(REDIS_HOST_PORT)'

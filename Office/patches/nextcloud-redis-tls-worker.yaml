@@ -1,6 +1,12 @@
-- op: test
-  path: /spec/template/spec/containers/0/env/5/name
-  value: 'REDIS_URL'
-- op: replace
-  path: /spec/template/spec/containers/0/env/5/value
-  value: 'rediss://:$(REDIS_HOST_PASSWORD)@$(REDIS_HOST):$(REDIS_HOST_PORT)'
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: nextcloud-background-workers
+spec:
+  template:
+    spec:
+      containers:
+        - name: 'nextcloud-task-worker'
+          env:
+            - name: REDIS_URL
+              value: 'rediss://:$(REDIS_HOST_PASSWORD)@$(REDIS_HOST):$(REDIS_HOST_PORT)'
