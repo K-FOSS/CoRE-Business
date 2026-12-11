@@ -110,6 +110,22 @@ Nextcloud OpenMetrics endpoint. The upstream projects are
 - Gateway API exposes Nextcloud, while ExternalDNS publishes the Collabora
   ClusterIP Service. An Envoy Gateway BackendTrafficPolicy adjusts the
   Nextcloud backend behavior.
+- Nextcloud's route-targeted Envoy Gateway `SecurityPolicy` reads
+  `nextcloud.cors.allowedOrigins` from `values.yaml` for CORS origins. It is
+  intentionally limited to `https://office.mylogin.space`, so other approved
+  applications cannot make credentialed cross-origin requests to Office.
+  Separately, `nextcloud.embeddedSites` drives the route's `frame-src` list.
+  The currently allowed iframes are:
+
+  - `https://sms.mylogin.space`
+  - `https://dawarich.mylogin.space`
+  - `https://photos.mylogin.space`
+  - `https://cyberchef.mylogin.space`
+  - `https://home.mylogin.space`
+  - `https://conotter.mylogin.space`
+
+  Office also sets `frame-ancestors 'self'`, so these applications can be
+  embedded by Office but cannot embed Office.
 - The post-render Kustomize patch sets the Nextcloud Service's `http` port
   `appProtocol` to `kubernetes.io/ws`. This tells Envoy Gateway to use the
   WebSocket-aware HTTP/1.1 backend protocol. Envoy Gateway enables WebSocket

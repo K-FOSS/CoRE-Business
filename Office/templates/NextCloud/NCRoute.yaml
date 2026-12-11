@@ -76,7 +76,7 @@ spec:
               - name: strict-transport-security
                 value: max-age=31536000
               - name: content-security-policy
-                value: "frame-src 'self' {{ join " " .Values.nextcloud.cors.allowedOrigins }}"
+                value: "frame-src 'self' {{ join " " .Values.nextcloud.embeddedSites }}; frame-ancestors 'self'"
       backendRefs:
         - group: ''
           kind: Service
