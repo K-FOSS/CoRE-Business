@@ -1337,8 +1337,6 @@ nextcloud:
       default: false
 
       custom: |-
-        worker_processes 2;
-
         upstream php-handler {
             server unix:/var/run/php-fpm/nextcloud.sock;
         }
@@ -1503,12 +1501,12 @@ nextcloud:
         cpu: 100m
         memory: 64Mi
       limits:
-        cpu: '500m'
+        cpu: '2'
         memory: 4Gi
 
     extraEnv:
       - name: 'NGINX_ENTRYPOINT_WORKER_PROCESSES_AUTOTUNE'
-        value: ''
+        value: '1'
 
   internalDatabase:
     enabled: true
