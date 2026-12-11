@@ -21,7 +21,18 @@ remove upstream `Set-Cookie` response headers. They also set a route-scoped
 Content Security Policy that permits network assets, media, scripts, workers and
 connections only from the CyberChef origin. `data:` and `blob:` remain allowed
 only for browser-local image/font and worker behavior required by the client;
-third-party network origins are not allowed.
+third-party network origins are not allowed. The one required inline bootstrap
+script is allowed by its exact SHA-256 CSP hash rather than enabling arbitrary
+inline scripts. After a CyberChef image update, developers should refresh that
+hash from the new pinned image with:
+
+```sh
+Tools/CyberChef/update-csp-hash.sh
+```
+
+The script reads the current pinned image from `values.yaml`, extracts the
+built `index.html`, and updates the values-driven CSP hash. An image reference
+may be supplied explicitly when needed. It requires Docker, Perl and OpenSSL.
 
 [The Cyberchef ApplicationSet](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Business/Tools/Cyberchef.yaml) selects YVR bare-metal
 infrastructure clusters and deploys to `core-prod` without Lovely-injected
@@ -32,8 +43,10 @@ kept in `values.yaml`; the rendered workload configuration lives in
 the Renovate Docker hint beside the value should be preserved when updating it.
 The chart replaces the image's main nginx configuration with a managed config
 that keeps exactly two nginx worker processes, preserves the unprivileged
-`/tmp` PID and temporary paths, and includes the image-provided `conf.d` server
-configuration. The chart creates a dedicated
+`/tmp` PID and temporary paths, and provides the `conf.d` server configuration
+with a lightweight `/healthz` endpoint. Kubernetes startup,
+readiness and liveness probes use that endpoint instead of downloading the
+CyberChef HTML document. The chart creates a dedicated
 ServiceAccount but does not mount its token. The pod and container use a
 non-root, RuntimeDefault seccomp profile with privilege escalation and Linux
 capabilities disabled. HTTP startup, readiness and liveness probes check the
@@ -43,6 +56,14 @@ starts. A soft hostname topology-spread constraint prefers separate nodes
 without preventing scheduling on a single-node site. Because the container is
 a static web server and requires no runtime network access, an egress
 NetworkPolicy denies all outbound connections from its pods.
+
+The route-targeted Envoy `BackendTrafficPolicy` uses least-request endpoint
+selection and allows up to 1024 active and 1024 pending upstream requests per
+backend reference. This accommodates normal browser asset bursts without
+turning the nginx worker count into an artificial concurrency limit. Envoy
+Gateway circuit-breaker counters are maintained by the proxy and backend
+reference, so these are route caps rather than separately synchronized per-pod
+counters.
 
 The pinned bjw-s common chart 5.0.1 requires Kubernetes 1.31 or newer and Helm
 3.18 or newer in the deployment renderer; see the upstream
