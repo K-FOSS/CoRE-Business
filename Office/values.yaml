@@ -1171,11 +1171,10 @@ nextcloud:
     ## IMPORTANT: use with care, it is suggested to leave as that for upgrade purposes
     ## ref: https://kubernetes.io/docs/concepts/workloads/controllers/deployment/#strategy
     strategy:
-      type: Recreate
-      # type: RollingUpdate
-      # rollingUpdate:
-      #   maxSurge: 1
-      #   maxUnavailable: 0
+      type: RollingUpdate
+      rollingUpdate:
+        maxSurge: 1
+        maxUnavailable: 0
 
     ##
     ## Extra environment variables
@@ -1338,6 +1337,8 @@ nextcloud:
       default: false
 
       custom: |-
+        worker_processes 2;
+
         upstream php-handler {
             server unix:/var/run/php-fpm/nextcloud.sock;
         }
@@ -1504,6 +1505,10 @@ nextcloud:
       limits:
         cpu: '500m'
         memory: 4Gi
+
+    extraEnv:
+      - name: 'NGINX_ENTRYPOINT_WORKER_PROCESSES_AUTOTUNE'
+        value: ''
 
   internalDatabase:
     enabled: true
