@@ -1338,8 +1338,6 @@ nextcloud:
       default: false
 
       custom: |-
-        worker_processes 2;
-
         upstream php-handler {
             server unix:/var/run/php-fpm/nextcloud.sock;
         }
