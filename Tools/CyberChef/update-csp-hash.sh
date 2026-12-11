@@ -12,31 +12,40 @@ if [[ -z "$image_repository" || -z "$image_tag" ]]; then
 fi
 tmp_dir=$(mktemp -d)
 container_id=''
+container_cli=${CONTAINER_CLI:-podman}
+
+if ! command -v "$container_cli" >/dev/null; then
+  echo "Container runtime not found: $container_cli" >&2
+  exit 1
+fi
 
 cleanup() {
   if [[ -n "$container_id" ]]; then
-    docker rm "$container_id" >/dev/null
+    "$container_cli" rm "$container_id" >/dev/null
   fi
   rm -rf "$tmp_dir"
 }
 trap cleanup EXIT
 
-docker pull --quiet "$image_ref" >/dev/null
-container_id=$(docker create "$image_ref")
-docker cp "$container_id:/usr/share/nginx/html/index.html" "$tmp_dir/index.html" >/dev/null
+"$container_cli" pull --quiet "$image_ref" >/dev/null
+container_id=$("$container_cli" create "$image_ref")
+"$container_cli" cp "$container_id:/usr/share/nginx/html/index.html" "$tmp_dir/index.html" >/dev/null
 
-inline_script_hash=$(
-  perl -0ne 'while (/<script\b(?![^>]*\bsrc\s*=)[^>]*>(.*?)<\/script>/sig) { print $1 }' "$tmp_dir/index.html" \
-    | openssl dgst -sha256 -binary \
-    | base64 | tr -d '\n'
+mapfile -d '' -t inline_scripts < <(
+  perl -0ne 'while (/<script\b(?![^>]*\bsrc\s*=)[^>]*>(.*?)<\/script>/sig) { print $1, "\0" }' "$tmp_dir/index.html"
 )
 
-if [[ -z "$inline_script_hash" ]]; then
+if ((${#inline_scripts[@]} == 0)); then
   echo 'No inline script found in CyberChef index.html' >&2
   exit 1
 fi
 
-new_hash="sha256-$inline_script_hash"
-sed -i.bak -E "s#(inlineScriptHash: ')[^']*(')#\1$new_hash\2#" "$values_file"
+hashes=()
+for inline_script in "${inline_scripts[@]}"; do
+  hash=$(printf '%s' "$inline_script" | openssl dgst -sha256 -binary | base64 | tr -d '\n')
+  hashes+=("sha256-$hash")
+done
+new_hashes=$(IFS=' '; printf '%s' "${hashes[*]}")
+sed -i.bak -E "s#(inlineScriptHashes: ')[^']*(')#\1$new_hashes\2#" "$values_file"
 rm -f "$values_file.bak"
-echo "Updated CyberChef CSP hash to $new_hash"
+echo "Updated CyberChef CSP hashes to $new_hashes"

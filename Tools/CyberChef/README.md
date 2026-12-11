@@ -30,16 +30,18 @@ hash from the new pinned image with:
 Tools/CyberChef/update-csp-hash.sh
 ```
 
-The script reads the current pinned image from `values.yaml`, extracts the
-built `index.html`, and updates the values-driven CSP hash. An image reference
-may be supplied explicitly when needed. It requires Docker, Perl and OpenSSL.
+The script reads the current pinned image from `values.yaml`, extracts every
+inline script in the built `index.html`, and updates the values-driven CSP
+hashes. An image reference may be supplied explicitly when needed. It uses
+Podman by default (`CONTAINER_CLI=docker` is also supported) and requires Perl
+and OpenSSL.
 
 [The Cyberchef ApplicationSet](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Business/Tools/Cyberchef.yaml) selects YVR bare-metal
 infrastructure clusters and deploys to `core-prod` without Lovely-injected
 values. Site-specific gateway, domain, replica, image and resource settings are
 kept in `values.yaml`; the rendered workload configuration lives in
-`templates/common.yaml`. The image uses the digest-qualified `11.6.0` release
-`sha256:847b3a20804815014babe9cfa628a1fd1980d92f98240f48cfc6c8e2f5ff7a14`;
+`templates/common.yaml`. The image uses the digest-qualified `11.7.0` release
+`sha256:a9a35401a497fa2319d920e06b9e9bfeecb19b99fc9331ce21a5eefc61256c87`;
 the Renovate Docker hint beside the value should be preserved when updating it.
 The chart replaces the image's main nginx configuration with a managed config
 that keeps exactly two nginx worker processes, preserves the unprivileged
