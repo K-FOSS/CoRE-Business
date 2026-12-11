@@ -39,8 +39,6 @@ metadata:
   name: '{{ include "avoip.resourceNameWithSuffix" (dict "root" . "suffix" "flowroute-sms-k8gb") }}'
   annotations:
     external-dns.alpha.kubernetes.io/hostname: '{{ $k8gbHostname }}'
-  labels:
-    wan-mode: 'public'
 spec:
   parentRefs:
     - kind: 'Gateway'
