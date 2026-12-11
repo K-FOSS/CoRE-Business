@@ -1,13 +1,24 @@
+{{- $drawioRoute := include "bjw-s.common.lib.route.getByIdentifier" (dict "rootContext" . "id" "drawio") | fromYaml -}}
+{{- $drawioK8gbRoute := include "bjw-s.common.lib.route.getByIdentifier" (dict "rootContext" . "id" "drawio-k8gb") | fromYaml -}}
 apiVersion: gateway.envoyproxy.io/v1alpha1
 kind: BackendTrafficPolicy
 metadata:
   name: {{ .Release.Name }}
 spec:
   requestBuffer:
-    limit: 100Mi
+    limit: {{ .Values.drawio.security.requestBufferLimit | quote }}
   timeout:
     http:
-      requestTimeout: 60s
+      requestTimeout: {{ .Values.drawio.security.requestTimeout | quote }}
+  rateLimit:
+    local:
+      requests: {{ .Values.drawio.security.rateLimit.requests }}
+      unit: {{ .Values.drawio.security.rateLimit.unit | quote }}
+  circuitBreaker:
+    maxConnections: {{ .Values.drawio.security.circuitBreaker.maxConnections }}
+    maxPendingRequests: {{ .Values.drawio.security.circuitBreaker.maxPendingRequests }}
+    maxRequests: {{ .Values.drawio.security.circuitBreaker.maxRequests }}
+    maxRetries: {{ .Values.drawio.security.circuitBreaker.maxRetries }}
   compressor:
     - minContentLength: 4096
       type: Zstd
@@ -21,4 +32,9 @@ spec:
   targetRefs:
     - group: gateway.networking.k8s.io
       kind: HTTPRoute
-      name: {{ .Release.Name }}
+      name: {{ $drawioRoute.name }}
+    {{- if .Values.k8gb.enabled }}
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: {{ $drawioK8gbRoute.name }}
+    {{- end }}

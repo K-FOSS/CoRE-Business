@@ -1,0 +1,54 @@
+{{- $drawioRoute := include "bjw-s.common.lib.route.getByIdentifier" (dict "rootContext" . "id" "drawio") | fromYaml -}}
+{{- $drawioK8gbRoute := include "bjw-s.common.lib.route.getByIdentifier" (dict "rootContext" . "id" "drawio-k8gb") | fromYaml -}}
+---
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: SecurityPolicy
+metadata:
+  name: {{ printf "%s-cors" $drawioRoute.name | trunc 63 | trimSuffix "-" | quote }}
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: {{ $drawioRoute.name | quote }}
+  cors:
+    allowOrigins:
+      {{- range $.Values.drawio.cors.allowedOrigins }}
+      - {{ . | quote }}
+      {{- end }}
+    allowMethods:
+      - 'GET'
+      - 'HEAD'
+      - 'POST'
+      - 'OPTIONS'
+    allowHeaders:
+      - 'Accept'
+      - 'Content-Type'
+      - 'Origin'
+      - 'X-Requested-With'
+{{- if .Values.k8gb.enabled }}
+---
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: SecurityPolicy
+metadata:
+  name: {{ printf "%s-cors" $drawioK8gbRoute.name | trunc 63 | trimSuffix "-" | quote }}
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: {{ $drawioK8gbRoute.name | quote }}
+  cors:
+    allowOrigins:
+      {{- range .Values.drawio.cors.allowedOrigins }}
+      - {{ . | quote }}
+      {{- end }}
+    allowMethods:
+      - 'GET'
+      - 'HEAD'
+      - 'POST'
+      - 'OPTIONS'
+    allowHeaders:
+      - 'Accept'
+      - 'Content-Type'
+      - 'Origin'
+      - 'X-Requested-With'
+{{- end }}

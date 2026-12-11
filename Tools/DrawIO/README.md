@@ -30,7 +30,12 @@ capabilities.
 HTTP probes check port 8080, and an egress NetworkPolicy denies outbound
 connections, matching the static web-app posture in CyberChef. Verify that
 Draw.io's complete editing, export, embed and optional integration workflows
-work under that restriction.
+work under that restriction. The Gateway routes apply an explicit same-origin
+CORS policy and configurable Envoy request protections: 100 MiB request
+buffering, 60-second request timeouts, 60 requests per second per Envoy
+instance, and bounded connection, queue, request and retry concurrency. These
+limits are values-driven under `drawio.security`; expand the allowed origins
+only for known embedding applications.
 
 The pinned bjw-s common chart 5.0.1 requires Kubernetes 1.31 or newer and Helm
 3.18 or newer in the deployment renderer; see the upstream

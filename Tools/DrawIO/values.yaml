@@ -17,6 +17,22 @@ drawio:
     - 'draw.mylogin.space'
   replicas: 2
 
+  cors:
+    allowedOrigins:
+      - 'https://draw.mylogin.space'
+
+  security:
+    requestBufferLimit: '100Mi'
+    requestTimeout: '60s'
+    rateLimit:
+      requests: 60
+      unit: 'Second'
+    circuitBreaker:
+      maxConnections: 100
+      maxPendingRequests: 100
+      maxRequests: 100
+      maxRetries: 3
+
   image:
     repository: jgraph/drawio
     tag: '32.5.5'
