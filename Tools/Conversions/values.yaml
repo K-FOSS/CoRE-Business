@@ -14,6 +14,8 @@ gateway:
 
 snapotter:
   domain: 'conotter.mylogin.space'
+  allowedFrameAncestors:
+    - 'https://office.mylogin.space'
   image:
     repository: 'ghcr.io/snapotter-hq/snapotter'
     tag: '2.3.0'

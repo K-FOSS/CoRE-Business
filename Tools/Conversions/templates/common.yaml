@@ -202,6 +202,14 @@ route:
         timeouts:
           request: {{ .Values.snapotter.requestTimeout | quote }}
           backendRequest: {{ .Values.snapotter.requestTimeout | quote }}
+        filters:
+          - type: 'ResponseHeaderModifier'
+            responseHeaderModifier:
+              remove:
+                - 'X-Frame-Options'
+              set:
+                - name: 'Content-Security-Policy'
+                  value: "frame-ancestors 'self' {{ join " " .Values.snapotter.allowedFrameAncestors }}"
         backendRefs:
           - kind: Service
             identifier: 'snapotter'
