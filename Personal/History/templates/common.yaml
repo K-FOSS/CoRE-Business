@@ -166,6 +166,12 @@ route:
     hostnames: []
     rules:
       - matches: [{path: {type: 'PathPrefix', value: '/'}}]
+        filters:
+          - type: 'ResponseHeaderModifier'
+            responseHeaderModifier:
+              set:
+                - name: 'content-security-policy'
+                  value: "frame-ancestors 'self' {{ join " " .Values.security.allowedFrameAncestors }}"
         backendRefs: [{identifier: 'app', port: 3000}]
 {{- end -}}
 

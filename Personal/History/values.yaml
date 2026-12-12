@@ -19,6 +19,10 @@ gateway:
   namespace: 'core-prod'
   sectionName: 'https-myloginspace'
 
+security:
+  allowedFrameAncestors:
+    - 'https://office.mylogin.space'
+
 dawarich:
   enabled: true
   hostname: 'dawarich.mylogin.space'
