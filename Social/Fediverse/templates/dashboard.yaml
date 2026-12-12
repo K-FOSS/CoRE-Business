@@ -8,4 +8,6 @@ metadata:
 data:
   mastodon-puma.url: 'https://grafana.com/api/dashboards/23723/revisions/1/download'
   mastodon-sidekiq.url: 'https://grafana.com/api/dashboards/23724/revisions/1/download'
+  fediverse.json: |-
+{{ .Files.Get "dashboards/fediverse.json" | indent 4 }}
 {{- end }}

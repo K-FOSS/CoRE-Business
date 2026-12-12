@@ -1,0 +1,21 @@
+{
+  "uid": "core-fediverse-overview",
+  "title": "Social / Fediverse",
+  "description": "Mastodon workloads and the shared site-local Dragonfly service. Dragonfly panels include all consumers of the shared instance.",
+  "tags": ["fediverse", "mastodon", "dragonfly", "loki"],
+  "schemaVersion": 39,
+  "timezone": "browser",
+  "time": {"from": "now-6h", "to": "now"},
+  "refresh": "1m",
+  "templating": {"list": [
+    {"name": "datasource", "label": "Metrics", "type": "datasource", "query": "prometheus", "refresh": 1, "current": {}},
+    {"name": "loki", "label": "Logs", "type": "datasource", "query": "loki", "refresh": 1, "current": {}}
+  ]},
+  "panels": [
+    {"id": 1, "title": "Dragonfly connected clients (shared)", "type": "timeseries", "gridPos": {"x": 0, "y": 0, "w": 12, "h": 8}, "datasource": {"type": "prometheus", "uid": "${datasource}"}, "targets": [{"refId": "A", "expr": "sum(dragonfly_connected_clients{cluster=\"$cluster\",namespace=\"core-prod\",pod=~\"dragonfly-core-.*\"})", "legendFormat": "clients"}]},
+    {"id": 2, "title": "Dragonfly memory used (shared)", "type": "timeseries", "gridPos": {"x": 12, "y": 0, "w": 12, "h": 8}, "datasource": {"type": "prometheus", "uid": "${datasource}"}, "fieldConfig": {"defaults": {"unit": "bytes"}}, "targets": [{"refId": "A", "expr": "sum(dragonfly_memory_used_bytes{cluster=\"$cluster\",namespace=\"core-prod\",pod=~\"dragonfly-core-.*\"})", "legendFormat": "used"}, {"refId": "B", "expr": "sum(dragonfly_memory_max_bytes{cluster=\"$cluster\",namespace=\"core-prod\",pod=~\"dragonfly-core-.*\"})", "legendFormat": "limit"}]},
+    {"id": 3, "title": "Dragonfly commands and cache hits (shared)", "type": "timeseries", "gridPos": {"x": 0, "y": 8, "w": 12, "h": 8}, "datasource": {"type": "prometheus", "uid": "${datasource}"}, "fieldConfig": {"defaults": {"unit": "ops"}}, "targets": [{"refId": "A", "expr": "sum(rate(dragonfly_commands_processed_total{cluster=\"$cluster\",namespace=\"core-prod\",pod=~\"dragonfly-core-.*\"}[$__rate_interval]))", "legendFormat": "commands/s"}, {"refId": "B", "expr": "sum(rate(dragonfly_keyspace_hits_total{cluster=\"$cluster\",namespace=\"core-prod\",pod=~\"dragonfly-core-.*\"}[$__rate_interval]))", "legendFormat": "hits/s"}, {"refId": "C", "expr": "sum(rate(dragonfly_keyspace_misses_total{cluster=\"$cluster\",namespace=\"core-prod\",pod=~\"dragonfly-core-.*\"}[$__rate_interval]))", "legendFormat": "misses/s"}]},
+    {"id": 4, "title": "Fediverse log rate", "type": "timeseries", "gridPos": {"x": 12, "y": 8, "w": 12, "h": 8}, "datasource": {"type": "loki", "uid": "${loki}"}, "targets": [{"refId": "A", "expr": "sum by (service_name) (rate({cluster=\"$cluster\",k8s_namespace_name=\"core-prod\",service_name=~\".*social-fediverse.*\"}[$__rate_interval]))", "legendFormat": "{{service_name}}"}]},
+    {"id": 5, "title": "Fediverse logs", "type": "logs", "gridPos": {"x": 0, "y": 16, "w": 24, "h": 12}, "datasource": {"type": "loki", "uid": "${loki}"}, "options": {"showTime": true, "showLabels": false, "wrapLogMessage": true, "sortOrder": "Descending"}, "targets": [{"refId": "A", "expr": "{cluster=\"$cluster\",k8s_namespace_name=\"core-prod\",service_name=~\".*social-fediverse.*\"}", "queryType": "range"}]}
+  ]
+}

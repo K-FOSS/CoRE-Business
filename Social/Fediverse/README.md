@@ -17,12 +17,9 @@ uses round-robin balancing for requests to the HTTPRoute's web and streaming
 backend pods. Envoy passively ejects a backend after five consecutive 5xx
 responses for 30 seconds, with at most half of a backend's endpoints ejected at
 once. Its circuit breaker permits up to 1,024 parallel requests and queues up
-to 256 pending requests per backend, with up to 16 concurrent retries. Envoy
-retries once, with jittered backoff, only on connection failure, a reset before
-request delivery, or an HTTP/2 refused stream. These conditions indicate that
-the backend did not process the request, so retries do not replay completed
-state changes. HTTP 5xx, timeouts and other post-delivery failures are not
-retried. Kubernetes startup, readiness and liveness probes remain specific to
+to 256 pending requests per backend. The route has no automatic retry policy,
+including for uploads, OIDC callbacks, federation deliveries and WebSocket
+upgrades. Kubernetes startup, readiness and liveness probes remain specific to
 each container, including the separate `/health` and
 `/api/v1/streaming/health` endpoints.
 Because the route-targeted policy overrides the Gateway-targeted `main-gw`
@@ -34,12 +31,12 @@ continues to disable both route timeouts.
 The web, Sidekiq and migration workloads use the
 [Glitch-soc Mastodon](https://github.com/glitch-soc/mastodon) 5.0.0 image pinned
 to an immutable GHCR manifest digest. Streaming uses Mastodon’s separate
-`mastodon-streaming` 5.0.0 image, also pinned to its immutable digest; the
+`mastodon-streaming` 5.0.1 image, also pinned to its immutable digest; the
 official container documentation uses that image for the streaming process.
-The [Mastodon 5.0.0 release](https://github.com/mastodon/mastodon/releases/tag/v5.0.0)
-introduces a redesigned web interface and fixes an LD-Signature verification
-bypass. It requires database migrations, streaming server restart and asset
-recompilation. The pinned container image includes the compiled assets. The
+The [Mastodon 5.0.1 release](https://github.com/mastodon/mastodon/releases/tag/v5.0.1)
+fixes an open redirect and updates dependencies after the redesigned web
+interface in 5.0.0. It requires database migrations, streaming server restart
+and asset recompilation. The pinned container image includes the compiled assets. The
 chart runs pre-deployment migrations with
 `SKIP_POST_DEPLOYMENT_MIGRATIONS=true` at sync wave `10`, rolls out web,
 streaming and Sidekiq at wave `20`, then runs post-deployment migrations at
@@ -139,13 +136,10 @@ The Mastodon web route uses a 30-second overall request timeout and a 15-second
 per-backend timeout, configurable through `mastodon.gateway`. These explicit
 Gateway API timeouts bound stalled web requests while allowing the backend
 request to expire first. The `/api/v1/streaming` rule keeps both timeouts at
-`0s` because streaming connections are intentionally long-lived. No Gateway
-retry policy is configured for HTTP 5xx responses, timeouts or other failures
-that might happen after a request was processed. The route BackendTrafficPolicy
-retries only connection failures, resets before request delivery and refused
-HTTP/2 streams. See the Gateway API
+`0s` because streaming connections are intentionally long-lived. Neither the
+HTTPRoute nor its BackendTrafficPolicy configures retries. See the Gateway API
 [HTTPRoute timeout](https://gateway-api.sigs.k8s.io/reference/api-types/httproute/)
-and [retry](https://gateway-api.sigs.k8s.io/geps/gep-1731/) specifications.
+specification.
 
 ## Ownership and activation
 
@@ -227,7 +221,9 @@ written to `mastodon.user.s3CredentialsSecretName` as `AccessKey` and
 Mastodon derives `SMTP_FROM_ADDRESS` as `<mastodon.user.username>@mail.mylogin.space`.
 Its post limit is set to 5,000 characters through the Glitch-soc
 `MAX_TOOT_CHARS` setting, which is consumed by the pinned
-[status length validator](https://github.com/glitch-soc/mastodon/blob/v5.0.0/app/validators/status_length_validator.rb).
+[status length validator](https://github.com/glitch-soc/mastodon/blob/v5.0.1/app/validators/status_length_validator.rb).
+Each account may pin up to 15 posts through `MAX_PINNED_TOOTS`; Mastodon’s
+default is five.
 The chart sets `MAX_PROFILE_FIELDS` to eight total profile metadata fields,
 allowing more external social links than Mastodon's default four-field limit.
 It uses Authentik's OIDC `preferred_username` claim as the external
@@ -370,7 +366,7 @@ Mastodon web and Sidekiq also export OpenTelemetry traces to the site-local
 `core-collectors-alloy-otlp` Service on OTLP/HTTP port `4318`. They use the
 `http/protobuf` protocol, `tracecontext,baggage` propagation, and the same
 10-percent parent-based trace sampling configured by the observability stack.
-Glitch-soc initializes its [Ruby instrumentation and service names](https://github.com/glitch-soc/mastodon/blob/v5.0.0/config/initializers/opentelemetry.rb)
+Glitch-soc initializes its [Ruby instrumentation and service names](https://github.com/glitch-soc/mastodon/blob/v5.0.1/config/initializers/opentelemetry.rb)
 when `OTEL_EXPORTER_OTLP_ENDPOINT` is present. The endpoint uses the
 ApplicationSet-injected cluster domain; central Alloy enriches and forwards
 the traces to Tempo. See the Backplane [Collectors ApplicationSet](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Observability/Collectors.yaml)
@@ -381,6 +377,16 @@ in a ConfigMap labeled `grafana_dashboard: 'true'`, which the repository
 dashboard syncer discovers and imports from Grafana's revision-pinned JSON
 endpoints ([Puma revision 1](https://grafana.com/api/dashboards/23723/revisions/1/download),
 [Sidekiq revision 1](https://grafana.com/api/dashboards/23724/revisions/1/download)).
+The same ConfigMap includes a local `Social / Fediverse` overview with
+site-local [Dragonfly](https://www.dragonflydb.io/docs/managing-dragonfly/operator/prometheus-guide)
+connection, memory, command, and cache-hit metrics plus Fediverse logs from
+[Loki](https://grafana.com/docs/loki/latest/). The [Dragonfly PodMonitor](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Storage/Dragonfly/CoRE/templates/PodMonitor.yaml)
+scrapes Dragonfly's native Prometheus endpoint; this installation has no
+separate Redis exporter. These Dragonfly panels describe the shared
+`dragonfly-core` instance, including other application consumers, rather than
+Mastodon's individual logical databases. The dashboard syncer selects the
+cluster-local metrics source; Loki panels filter `core-prod` and the
+Fediverse workload service names.
 These dashboards use Mastodon's bundled Ruby `prometheus_exporter` metric
 families. Puma per-controller panels require
 `monitoring.webDetailedMetrics: true`; Sidekiq per-job panels require
