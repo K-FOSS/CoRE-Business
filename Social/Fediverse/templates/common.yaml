@@ -1307,24 +1307,12 @@ route:
 
 {{- define "mastodon.resources" -}}
 service:
-  {{- if .Values.mastodon.monitoring.accountExporter.enabled }}
-  mastodonAccountExporter:
-    controller: 'mastodonAccountExporter'
-    forceRename: 'mastodon-account-exporter'
-    ports:
-      metrics:
-        port: 7979
-        protocol: 'HTTP'
-  {{- end }}
   web:
     controller: 'web'
     sessionAffinity: 'None'
     ports:
       http:
         port: 3000
-        protocol: 'HTTP'
-      metrics:
-        port: 9394
         protocol: 'HTTP'
   streaming:
     controller: 'streaming'
@@ -1333,14 +1321,14 @@ service:
         port: 4000
         protocol: 'HTTP'
         appProtocol: 'kubernetes.io/ws'
-serviceMonitor:
+podMonitor:
   {{- if .Values.mastodon.monitoring.accountExporter.enabled }}
   mastodonAccount:
     enabled: true
     forceRename: 'mastodon-account'
-    service:
+    controller:
       identifier: 'mastodonAccountExporter'
-    endpoints:
+    podMetricsEndpoints:
       - port: 'metrics'
         path: '/probe'
         params:
@@ -1350,19 +1338,18 @@ serviceMonitor:
   {{- end }}
   web:
     enabled: true
-    service:
+    controller:
       identifier: 'web'
-    endpoints:
+    podMetricsEndpoints:
       - port: 'metrics'
         path: '/metrics'
   streaming:
     enabled: true
-    service:
+    controller:
       identifier: 'streaming'
-    endpoints:
+    podMetricsEndpoints:
       - port: 'http'
         path: '/metrics'
-podMonitor:
   sidekiq:
     enabled: true
     controller:
