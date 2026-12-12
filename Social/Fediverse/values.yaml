@@ -30,6 +30,11 @@ mastodon:
     # disables these route timeouts explicitly in the HTTPRoute template.
     webRequestTimeout: '30s'
     webBackendRequestTimeout: '15s'
+    # 600 MiB takes about 50 seconds at 100 Mbit/s inbound; allow time for
+    # transfer overhead and synchronous processing without using the site's
+    # slower outbound rate to size client-to-site requests.
+    uploadRequestTimeout: '4m'
+    uploadBackendRequestTimeout: '3m'
   image:
     repository: 'ghcr.io/glitch-soc/mastodon'
     tag: 'v5.0.1@sha256:205ccc59029e24729fbecc8e6c067d6fb8f7ea5d174b7fcd2b4b84acc509ca49'

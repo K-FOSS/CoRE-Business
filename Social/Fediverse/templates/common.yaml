@@ -1481,6 +1481,25 @@ route:
           - identifier: 'streaming'
             port: 4000
       - matches:
+          - method: 'POST'
+            path:
+              type: 'PathPrefix'
+              value: '/api/v1/media'
+          - method: 'POST'
+            path:
+              type: 'PathPrefix'
+              value: '/api/v2/media'
+          - method: 'PATCH'
+            path:
+              type: 'Exact'
+              value: '/api/v1/accounts/update_credentials'
+        timeouts:
+          request: {{ .Values.mastodon.gateway.uploadRequestTimeout | quote }}
+          backendRequest: {{ .Values.mastodon.gateway.uploadBackendRequestTimeout | quote }}
+        backendRefs:
+          - identifier: 'web'
+            port: 3000
+      - matches:
           - path:
               type: 'PathPrefix'
               value: '/'
