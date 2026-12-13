@@ -1449,6 +1449,7 @@ route:
     kind: 'HTTPRoute'
     labels:
       lan-mode: 'private'
+      wan-mode: 'public'
     hostnames:
       - {{ .Values.mastodon.domain | quote }}
     parentRefs:

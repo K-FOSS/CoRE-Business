@@ -17,9 +17,12 @@ uses round-robin balancing for requests to the HTTPRoute's web and streaming
 backend pods. Envoy passively ejects a backend after five consecutive 5xx
 responses for 30 seconds, with at most half of a backend's endpoints ejected at
 once. Its circuit breaker permits up to 1,024 parallel requests and queues up
-to 256 pending requests per backend. The route has no automatic retry policy,
-including for uploads, OIDC callbacks, federation deliveries and WebSocket
-upgrades. Kubernetes startup, readiness and liveness probes remain specific to
+to 256 pending requests per backend, with up to 16 concurrent retries. Envoy
+retries once, with jittered backoff, only on connection failure, a reset before
+request delivery, or an HTTP/2 refused stream. These conditions indicate that
+the backend did not process the request, so retries do not replay completed
+state changes. HTTP 5xx, timeouts and other post-delivery failures are not
+retried. Kubernetes startup, readiness and liveness probes remain specific to
 each container, including the separate `/health` and
 `/api/v1/streaming/health` endpoints.
 Because the route-targeted policy overrides the Gateway-targeted `main-gw`
@@ -342,8 +345,8 @@ Prometheus endpoint at `/metrics` on port `4000`. Each web and Sidekiq Pod runs
 Mastodon's bundled Ruby `prometheus_exporter` in a sidecar on port `9394`; the
 app process sends metrics to that pod-local exporter over loopback. These
 sidecars use the same digest-pinned Mastodon image as the app. The chart emits
-standard Prometheus Operator `ServiceMonitor` resources for web and streaming
-and a `PodMonitor` for Sidekiq through the pinned
+Prometheus Operator `PodMonitor` resources for web, streaming and Sidekiq
+through the pinned
 [BJW-S Common library chart](https://bjw-s-labs.github.io/helm-charts/docs/common-library/).
 The Prometheus Operator must be installed by the platform and its selector must
 include these monitors in `core-prod`.
@@ -352,8 +355,11 @@ The chart also runs a digest-pinned [Prometheus Community JSON exporter](https:/
 for the configured local account. It calls Mastodon’s public [account lookup
 API](https://docs.joinmastodon.org/methods/accounts/#lookup) for
 `kjones@mastodon.mylogin.space` and publishes follower, following, status,
-locked and bot metrics through a separate `ServiceMonitor`; `probe_success`
-indicates whether the lookup succeeded. No Mastodon access token is used.
+locked and bot metrics through a separate `PodMonitor`; `probe_success`
+indicates whether the lookup succeeded. The web Service exposes only its
+application port, and the account exporter needs no metrics-only Service.
+Streaming metrics are scraped through its Pod port `4000`, which remains the
+application Service port for WebSocket traffic. No Mastodon access token is used.
 
 Detailed web-request and Sidekiq-job metrics are disabled by default to limit
 cardinality; enable `monitoring.webDetailedMetrics` or
