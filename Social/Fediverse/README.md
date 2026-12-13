@@ -28,9 +28,10 @@ each container, including the separate `/health` and
 Because the route-targeted policy overrides the Gateway-targeted `main-gw`
 policy, it also carries that policy's compression, connection buffer, DNS,
 HTTP/2, WebSocket upgrade, TCP keepalive, connection idle, maximum connection
-duration, and TCP connect timeout settings. The HTTPRoute's 15-second backend
-and 30-second request timeouts for web requests remain in effect; streaming
-continues to disable both route timeouts.
+duration, and TCP connect timeout settings. The HTTPRoute gives media and
+profile-image uploads a longer deadline, keeps 45-second backend and 60-second
+request timeouts for ordinary web requests, and disables both route timeouts
+for streaming.
 The web, Sidekiq and migration workloads use the
 [Glitch-soc Mastodon](https://github.com/glitch-soc/mastodon) 5.0.0 image pinned
 to an immutable GHCR manifest digest. Streaming uses Mastodon’s separate

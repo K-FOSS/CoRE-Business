@@ -28,8 +28,8 @@ mastodon:
   gateway:
     # The streaming endpoint uses long-lived SSE/WebSocket connections and
     # disables these route timeouts explicitly in the HTTPRoute template.
-    webRequestTimeout: '30s'
-    webBackendRequestTimeout: '15s'
+    webRequestTimeout: '60s'
+    webBackendRequestTimeout: '45s'
     # 600 MiB takes about 50 seconds at 100 Mbit/s inbound; allow time for
     # transfer overhead and synchronous processing without using the site's
     # slower outbound rate to size client-to-site requests.
