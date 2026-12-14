@@ -557,9 +557,6 @@ nextcloud:
 
   email: 'nextcloud-core-prod@mail.mylogin.space'
 
-  deploymentAnnotations: {}
-
-
   podAnnotations:
     backup.velero.io/backup-volumes: 'nextcloud-main'
 
@@ -569,23 +566,6 @@ nextcloud:
 
   # Number of replicas to be deployed
   replicaCount: 1
-
-  ## Allowing use of ingress controllers
-  ## ref: https://kubernetes.io/docs/concepts/services-networking/ingress/
-  ##
-  ingress:
-    enabled: false
-
-
-  # Allow configuration of lifecycle hooks
-  # ref: https://kubernetes.io/docs/tasks/configure-pod-container/attach-handler-lifecycle-event/
-  lifecycle: {}
-    # postStartCommand: []
-    # preStopCommand: []
-
-  phpClientHttpsFix:
-    enabled: false
-    protocol: https
 
   nextcloud:
     ## Use an existing secret
@@ -1405,6 +1385,13 @@ nextcloud:
             # Default, IPv4 only
             listen 80;
             listen [::]:80;
+
+            # Envoy Gateway reaches this backend from the Home1 pod subnet.
+            # Trust its X-Forwarded-For chain and restore the client address
+            # before nginx passes REMOTE_ADDR to PHP-FPM.
+            set_real_ip_from 172.20.56.0/21;
+            real_ip_header X-Forwarded-For;
+            real_ip_recursive on;
 
             server_tokens off;
 

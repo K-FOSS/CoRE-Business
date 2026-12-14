@@ -10,7 +10,7 @@ rendering Helm templates alone does not reproduce the complete Argo CD output.
 
 ## Deployment ownership
 
-[The NextCloud ApplicationSet](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Business/Tools/NextCloud.yaml)
+[The Office ApplicationSet](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Business/Office.yaml)
 currently generates the Home1 YVR production Office Application in `core-prod`.
 It enables namespace creation, preserves resources when an ApplicationSet
 entry disappears, and injects the following through Lovely:
@@ -25,9 +25,13 @@ that differs from the deployed application.
 ## Components and request flow
 
 ```text
-office.mylogin.space HTTPRoute
+office.mylogin.space HTTPRoute on main-gw
+  -> Envoy Gateway appends the client address to X-Forwarded-For
   -> Nextcloud nginx service
-  -> Nextcloud FPM application and worker
+  -> nginx restores the client address from X-Forwarded-For only for Envoy
+     pod sources on the Home1 cluster pod subnet
+  -> PHP-FPM receives the restored address as REMOTE_ADDR
+  -> Nextcloud application and worker
   -> external PostgreSQL + site-local Dragonfly/S3
 
 collabora.mylogin.space ClusterIP Service
@@ -64,15 +68,28 @@ Nextcloud OpenMetrics endpoint. The upstream projects are
   data PVC stays on the same node. The old standalone ReplicaSet has a different
   component selector; normal Argo CD pruning removes it during the kind change,
   and it cannot adopt the new Deployment's pods.
-- The nginx sidecar is started with two worker processes through a global
-  `nginx -g` override; the custom Nextcloud server configuration is mounted
-  under `conf.d` and therefore contains only directives valid in that context.
+- The nginx sidecar has a 2-core CPU limit. Its startup command rewrites the
+  image's existing global `worker_processes auto;` setting to exactly two
+  processes before starting nginx; the custom Nextcloud server configuration
+  stays in `conf.d`. The server trusts X-Forwarded-For from connections on the
+  Home1 pod subnet (`172.20.56.0/21`) and recursively resolves the original
+  client address. nginx then passes that address to PHP-FPM as `REMOTE_ADDR`;
+  application logic does not need to trust arbitrary client supplied
+  forwarding headers. The trust boundary is the full cluster pod subnet, so
+  any pod in that range that can reach the Nextcloud Service can supply a
+  forwarded address. This range follows the pod network in
+  [Backplane's Home1 cluster configuration](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Operations/Clusters/templates/prod/Home1.yaml)
+  and Envoy's backend request path in [Backplane Network/Ingress](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Network/Ingress).
   PHP OPcache is enabled for web and CLI execution with a 512 MiB pool, a
   20,000-file script table, preserved comments, and 60-second timestamp
   validation. The timestamp validation keeps Nextcloud app updates visible
   without requiring a pod restart; OPcache is reset when the pod restarts.
-- CPU limits are set to 2 cores for the PHP-FPM-based web, task-worker, and
-  CronJob containers, and 500m for the nginx sidecar. The task
+- Nextcloud uses a rolling Deployment update with one surge pod and zero
+  unavailable replicas. `minReadySeconds: 30` keeps the old pod serving until
+  the replacement has been Ready continuously for 30 seconds. The replacement
+  remains scheduled with the existing PVC affinity requirements.
+- CPU limits are set to 2 cores for the PHP-FPM-based web, task-worker,
+  CronJob, and nginx containers. The task
   worker and CronJob inherit the main Nextcloud resource profile.
 - The CronJob runs `php -f /var/www/html/cron.php` with
   `concurrencyPolicy: Forbid`, `OnFailure` pod restarts, two retries and bounded
@@ -86,9 +103,7 @@ Nextcloud OpenMetrics endpoint. The upstream projects are
   generated ConfigMaps.
 - The external PostgreSQL endpoint and `office-nextcloud-creds` Secret provide
   the application database path. The bundled PostgreSQL and MariaDB charts are
-  disabled. The values currently show both `internalDatabase.enabled` and
-  `externalDatabase.enabled`; confirm the effective chart behavior before an
-  upgrade rather than assuming only one is active.
+  disabled, and the chart's internal database fallback is disabled explicitly.
 - Nextcloud sends mail using `nextcloud.email`, currently
   `nextcloud-core-prod@mail.mylogin.space`, through `mail.mylogin.space:465`
   with implicit TLS and SMTP `LOGIN` authentication. The `mylogin.space` User
@@ -117,15 +132,16 @@ Nextcloud OpenMetrics endpoint. The upstream projects are
   patches set its `REDIS_URL` to `rediss://` for the web, worker and CronJob.
   The custom Nextcloud Redis config and PHP session handler use TLS with peer
   and hostname verification.
-- Gateway API exposes Nextcloud, while ExternalDNS publishes the Collabora
+- The pinned upstream Nextcloud chart's `nextcloud.httpRoute` values expose
+  Nextcloud through Gateway API, while ExternalDNS publishes the Collabora
   ClusterIP Service. An Envoy Gateway BackendTrafficPolicy adjusts the
   Nextcloud backend behavior.
 - Nextcloud's route-targeted Envoy Gateway `SecurityPolicy` reads
   `nextcloud.cors.allowedOrigins` from `values.yaml` for CORS origins. It is
   intentionally limited to `https://office.mylogin.space`, so other approved
   applications cannot make credentialed cross-origin requests to Office.
-  Separately, `nextcloud.embeddedSites` drives the route's `frame-src` list.
-  The currently allowed iframes are:
+  Separately, the upstream route's response-header filter sets the `frame-src`
+  list. The currently allowed iframes are:
 
   - `https://sms.mylogin.space`
   - `https://dawarich.mylogin.space`
