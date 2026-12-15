@@ -398,25 +398,28 @@ with BJW-S Common 5.0.1, a self-hosted Bluesky web client, separate web,
 streaming and Sidekiq Deployments, a
 migration hook, and a public Gateway API HTTPRoute. It is live
 at `mastodon.mylogin.space` and `bsky.mylogin.social`, and owned
-by the [Fediverse ApplicationSet](https://github.com/K-FOSS/CoRE-Backplane/blob/main/Apps/Business/Social/Fediverse.yaml),
+by the [Fediverse ApplicationSet](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Business/Social/Fediverse.yaml),
 whose merge generator selects `core-home1-talos-prod` for the `yvr` bare-metal
 site and deploys to `core-prod` with Lovely at `targetRevision: HEAD`.
 
 The chart also contains Bluesky PDS support under the `bluesky` values tree;
 the web client uses `bsky.mylogin.social` and the PDS remains at
-`pds.mylogin.space`. PeerTube, Lemmy and similar federated services are planned additions to
-this stack; they are not represented as active workloads until their own value
-layers and deployment resources are added.
+`pds.mylogin.space`. Sharkey support for `mylogin.social` is implemented in
+the chart but remains disabled. Its site-local Dragonfly endpoint and password
+Secret must be injected by the ApplicationSet, and its Redis database number
+must be allocated in Backplane's Dragonfly registry before activation. It uses
+a retained Longhorn PVC for media files and a dedicated PostgreSQL `User`
+claim. PeerTube and Lemmy are not yet represented as workloads.
 
 The current ApplicationSet injects `env`, `datacenter`, `region`, cluster
 identity, the `mastodon.mylogin.space` hostname, the `main-gw` /
 `https-myloginspace` Gateway attachment, and the PostgreSQL/S3 provider names.
 
 The chart follows the current
-[`mylogin.space` User XRD](https://github.com/K-FOSS/CoRE-Backplane/blob/main/Operations/SSO/User/templates/User/UserResourceDef.yaml)
+[`mylogin.space` User XRD](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Operations/SSO/User/templates/User/UserResourceDef.yaml)
 to provision PostgreSQL and an S3 bucket/service account, using the selected
-site's [PostgreSQL ApplicationSet](https://github.com/K-FOSS/CoRE-Backplane/blob/main/Apps/Storage/PSQL.yaml)
-and [storage base ApplicationSet](https://github.com/K-FOSS/CoRE-Backplane/blob/main/Apps/Storage/Base.yaml).
+site's [PostgreSQL ApplicationSet](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Storage/PSQL.yaml)
+and [storage base ApplicationSet](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Storage/Base.yaml).
 Crossplane Terraform creates the Authentik OIDC provider, application, access
 group and entitlement bindings. A 50Gi Longhorn RWX PVC using Home1's
 non-migratable storage class supplies shared temporary upload space to Mastodon
@@ -436,12 +439,14 @@ endpoint; Synapse/MAS and Tranquil remain on their supported primary database
 paths. Tranquil’s SQLx pool is bounded per replica, but its current release has
 no separate read-only pool.
 Mastodon web and Sidekiq use per-pod Ruby Prometheus exporter sidecars, while
-streaming exposes native metrics; Prometheus Operator monitors scrape all
-three, and the chart provides a dashboard ConfigMap for Grafana's syncer.
+streaming exposes native metrics; Prometheus Operator PodMonitors scrape all
+three and the separate account exporter, and the chart provides a dashboard
+ConfigMap for Grafana's syncer. The web Service has no metrics port.
 Mastodon web and Sidekiq export 10-percent sampled OpenTelemetry traces to the
 site-local Alloy OTLP/HTTP receiver, which forwards them to Tempo.
-The pinned Glitch-soc Mastodon 5.0.0 image uses the configured 5,000-character
-`MAX_TOOT_CHARS` post limit. The chart runs pre-deployment database migrations,
+The pinned Glitch-soc Mastodon 5.0.1 image uses the configured 5,000-character
+`MAX_TOOT_CHARS` post limit and allows 15 pinned posts per account through
+`MAX_PINNED_TOOTS`. The chart runs pre-deployment database migrations,
 updates the web, streaming and Sidekiq workloads, then runs post-deployment
 migrations. Back up PostgreSQL before reconciliation.
 Web replicas prefer spreading across nodes but may schedule three or more pods
