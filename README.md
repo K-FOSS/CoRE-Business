@@ -1,35 +1,4 @@
-# CoRE Business
-
-AVoIP’s [administration and managed routing](AVoIP/docs/ADMIN.md) extend SMS
-group access, provider accounts and DID/caller-ID configuration. The inbox and
-admin screens share a [Material Design 2 specification](AVoIP/docs/UI-DESIGN.md).
-
-AVoIP’s proposed [Caller Intelligence & Call Protection](AVoIP/docs/caller-intelligence/README.md)
-design covers local call policy, business identity, provider quotas and staged
-Kamailio integration. It is documentation only; no service or routing is enabled.
-
-AVoIP's [SIP Core INFO routing guide](AVoIP/docs/SIPCORE-DTMF.md) documents
-DTMF delivery to Asterisk, the separate RTPEngine trickle ICE path, and safe
-live verification of voicemail navigation and ACK routing.
-The [Flowroute SMS messaging stack](AVoIP/docs/FLOWROUTE-SMS.md) provides a
-responsive conversation inbox, authenticated send API, and independent inbound
-webhook. YVR uses the global PostgreSQL service; the YXL desired state adds a
-separate SMS stack using its site-local PGPool frontend to the global database
-cluster, with distinct public hostnames. YXL rollout remains to be verified.
-AVoIP's Authentik admin group desired state declares the `voip@` aliases on
-`snd.fyi`, `resolvemy.host` and `writemy.codes` through its LDAP group
-attributes while retaining shared SMS number assignments.
-The [SIP Core remote hangup guide](AVoIP/docs/SIPCORE-REMOTE-HANGUP.md)
-describes the separate Contact-alias loss caused by retransmitted answers.
-The [native SIP-over-TLS troubleshooting guide](AVoIP/docs/NATIVE-SIP-TLS.md)
-covers public dialog Contacts, owner-flow reuse and retransmitted SDP.
-Home1's native-phone AVP/SDES compatibility setting is scoped to the
-Kamailio-facing FreeSWITCH profile and awaits a post-rollout call test.
-The [AVoIP chart](AVoIP/README.md) now includes an opt-in PostgreSQL-backed
-HA Kamailio registrar and FreeSWITCH call-control path. The
-[YVR ApplicationSet](https://writemy.codes/K-FOSS/CoRE-Backplane/src/branch/main/Apps/Business/AVoIP.yaml)
-selects Kamailio registration; live convergence and call acceptance require
-separate verification.
+# CoRE/CoRE-Business
 
 CoRE Business contains the application charts and manifests for the business
 and personal-service layer of the CoRE platform. It includes AI services,
@@ -153,7 +122,7 @@ notes:
 | [Draw.io](Tools/DrawIO/README.md) | [DrawIO](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Business/Tools/DrawIO.yaml) | Public/private Gateway API route for Draw.io. |
 | [openGym](Personal/Fitness/README.md) | [Fitness](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Business/Personal/Fitness.yaml) | Personal workout tracker at `gym.mylogin.space`, with retained Longhorn data, bundled exercise media, and a retained legacy media claim. |
 | [SnapOtter conversions](Tools/Conversions/README.md) | [Conversions](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Business/Tools/Conversions.yaml) | Private Authentik-secured conversion service at `conotter.mylogin.space`, with PostgreSQL, Dragonfly and retained Longhorn data. |
-| [Fediverse social](Social/Fediverse/README.md) | [Fediverse](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Business/Social/Fediverse.yaml) | Live federated-social stack currently serving Mastodon at `mastodon.mylogin.space`, with Bluesky support and room for PeerTube/Lemmy. |
+| [Fediverse social](Social/Fediverse/README.md) | [Fediverse](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Business/Social/Fediverse.yaml) | Live Mastodon, Bluesky and Tranquil stack; Sharkey chart support for `mylogin.social` is implemented but disabled pending site Dragonfly settings and allocation. |
 
 The Fediverse social stack is live at `mastodon.mylogin.space`,
 `bsky.mylogin.social`, and `tranquil-pds.mylogin.space` under the
@@ -167,6 +136,8 @@ hostname, Gateway attachment and PostgreSQL/S3 provider names. It uses
 Authentik OIDC, site PostgreSQL, S3 media storage and Dragonfly.
 Mastodon web and Sidekiq share a 50Gi Longhorn RWX PVC for temporary uploads
 using the Home1 non-migratable storage class.
+The Mastodon Gateway route allows longer requests for media and profile-image
+uploads while keeping short web timeouts and unlimited streaming connections.
 The chart uses the site PostgreSQL pooling endpoint with a bounded per-process
 connection pool; Mastodon read-replica routing is available as an opt-in value
 when the storage layer publishes a hot-replica endpoint.
