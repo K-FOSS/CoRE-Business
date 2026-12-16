@@ -50,6 +50,6 @@ data:
     bind_pw = {{ .Password }}
 
     search_base = ou=users,dc=ldap,dc=mylogin,dc=space
-    query_filter = (&(objectClass=user)(ak-active=TRUE)(|(cn=%u)(mail=%s)))
+    query_filter = (&(objectClass=user)(ak-active=TRUE)(|(cn=%u)(mail=%s)(&(mail=%u@mail.mylogin.space)(mailacceptinggeneralid=%d))))
     result_attribute = cn
     `}}
