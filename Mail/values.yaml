@@ -49,6 +49,7 @@ email:
     - 'snd.fyi'
     - 'resolvemy.host'
     - 'writemy.codes'
+    - 'augy.pet'
   tls:
     secretName: myloginspace-default-certificates
 
