@@ -318,9 +318,9 @@ controllers:
                     app.kubernetes.io/name: {{ .Release.Name | quote }}
                 topologyKey: {{ .Values.mastodon.scheduling.topologyKey | quote }}
       topologySpreadConstraints:
-        - maxSkew: 1
+        - maxSkew: 2
           topologyKey: {{ .Values.mastodon.scheduling.topologyKey | quote }}
-          whenUnsatisfiable: {{ .Values.mastodon.scheduling.whenUnsatisfiable | quote }}
+          whenUnsatisfiable: 'ScheduleAnyway'
           labelSelector:
             matchLabels:
               app.kubernetes.io/controller: 'streaming'
