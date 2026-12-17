@@ -45,9 +45,9 @@ data:
   # My Hosts
   #
   CONF_MYDESTINATION: ''
-  CONF_MYHOSTNAME: 'mail.mylogin.space'
-  CONF_MYDOMAIN: 'mail.mylogin.space'
-  CONF_MYORIGIN: 'mail.mylogin.space'
+  CONF_MYHOSTNAME: '{{ .Values.email.hostname }}'
+  CONF_MYDOMAIN: '{{ .Values.email.domain }}'
+  CONF_MYORIGIN: '{{ .Values.email.origin }}'
 
   CONF_VIRTUAL_TRANSPORT: 'lmtp:inet:mail.mylogin.space:2525'
   CONF_VIRTUAL_MAILBOX_DOMAINS: 'mail.mylogin.space'

@@ -44,6 +44,8 @@ site:
 
 email:
   domain: mail.mylogin.space
+  hostname: mail.mylogin.space
+  origin: mail.mylogin.space
   support: k@mylogin.space
   aliasDomains:
     - 'snd.fyi'
