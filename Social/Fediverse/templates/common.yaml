@@ -165,6 +165,7 @@ controllers:
   web:
     annotations:
       argocd.argoproj.io/sync-wave: '20'
+    minReadySeconds: 30
     replicas: {{ .Values.mastodon.replicas.web }}
     horizontalPodAutoscaler:
       {{- toYaml .Values.mastodon.autoscaling.web | nindent 6 }}
@@ -257,6 +258,8 @@ controllers:
             type: 'HTTP'
             path: '/health'
             port: 3000
+            spec:
+              initialDelaySeconds: 30
           liveness:
             enabled: true
             type: 'HTTP'
@@ -295,6 +298,7 @@ controllers:
   streaming:
     annotations:
       argocd.argoproj.io/sync-wave: '20'
+    minReadySeconds: 30
     replicas: {{ .Values.mastodon.replicas.streaming }}
     horizontalPodAutoscaler:
       {{- toYaml .Values.mastodon.autoscaling.streaming | nindent 6 }}
@@ -353,6 +357,7 @@ controllers:
             path: '/api/v1/streaming/health'
             port: 4000
             spec:
+              initialDelaySeconds: 30
               periodSeconds: 10
               timeoutSeconds: 5
               failureThreshold: 6
@@ -378,6 +383,7 @@ controllers:
   sidekiq:
     annotations:
       argocd.argoproj.io/sync-wave: '20'
+    minReadySeconds: 30
     replicas: {{ .Values.mastodon.replicas.sidekiq }}
     strategy: 'RollingUpdate'
     rollingUpdate:
