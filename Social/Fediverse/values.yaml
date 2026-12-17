@@ -258,6 +258,42 @@ mastodon:
     sampler: 'parentbased_traceidratio'
     samplerArgument: '0.1'
 
+sharkey:
+  enabled: false
+  hostname: 'mylogin.social'
+  image:
+    repository: 'registry.activitypub.software/transfem-org/sharkey'
+    tag: '2025.4.8@sha256:5ddffd8e8886be626958bc9fefaf1c4f58c08dc29aa0185d933f98f81429c61d'
+    pullPolicy: 'IfNotPresent'
+  user:
+    name: 'sharkey'
+    username: 'sharkey'
+    connectionSecretName: 'sharkey-user'
+  psql:
+    database: 'sharkey'
+    host: ''
+    port: 5432
+    crossplaneProvider: ''
+    terraformProvider: ''
+  redis:
+    # Set the site-local dragonfly-core endpoint and password Secret in the
+    # owning ApplicationSet before enabling Sharkey.
+    host: ''
+    port: 6379
+    database: 155
+    secretName: ''
+    passwordSecretKey: 'REDIS_PASSWORD'
+  storage:
+    storageClass: 'longhorn'
+    size: '50Gi'
+  resources:
+    requests:
+      cpu: '500m'
+      memory: '1Gi'
+    limits:
+      cpu: '2000m'
+      memory: '4Gi'
+
 bluesky:
   enabled: true
   hostname: 'pds.mylogin.space'
@@ -362,6 +398,13 @@ elk:
 tranquil:
   enabled: true
   hostname: 'tranquil-pds.mylogin.space'
+  additionalDomains:
+    - 'pds.mylogin.social'
+  gslb:
+    enabled: true
+    hostname: 'bsky-pds.gslb.mylogin.space'
+    strategy: 'roundRobin'
+    dnsTtlSeconds: 30
   autoscaling:
     minReplicas: 2
     maxReplicas: 4

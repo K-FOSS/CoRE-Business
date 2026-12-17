@@ -1010,6 +1010,7 @@ route:
     forceRename: 'bsky-web'
     labels:
       lan-mode: 'private'
+      mylogin.space/filter: 'anubis'
     hostnames:
       - {{ .Values.bluesky.web.hostname | quote }}
     parentRefs:
@@ -1034,6 +1035,7 @@ route:
     forceRename: 'bsky-web-k8gb'
     labels:
       lan-mode: 'private'
+      mylogin.space/filter: 'anubis'
     hostnames:
       - {{ printf "%s.%s" (first (splitList "." .Values.bluesky.web.hostname)) .Values.bluesky.k8gb.domain | quote }}
     parentRefs:
