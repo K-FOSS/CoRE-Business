@@ -161,17 +161,17 @@ is intentionally not exposed through Forecastle because Forecastle is reserved
 for public services.
 
 The pattern follows the existing
-[Office ApplicationSet](https://slop.writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Business/Office.yaml)
+[Office ApplicationSet](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Business/Office.yaml)
 and is selected by the current
-[Personal/Finances ApplicationSet](https://slop.writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Business/Personal/Finances.yaml).
+[Personal/Finances ApplicationSet](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Business/Personal/Finances.yaml).
 That ApplicationSet renders `Personal/Finances` with the Lovely plugin into
 `core-prod` on `core-home1-talos-prod`; its injected values provide the cluster,
 datacenter, region, and `psql-home1-yvr` PostgreSQL providers. The
-[Fitness Authentik configuration](https://slop.writemy.codes/CoRE/CoRE-Business/src/branch/main/Personal/Fitness/templates/Authentik.yaml)
+[Fitness Authentik configuration](https://writemy.codes/CoRE/CoRE-Business/src/branch/main/Personal/Fitness/templates/Authentik.yaml)
 is also a reference for the access pattern.
 
 Firefly III creates its PostgreSQL role and database through the current
-[Backplane `mylogin.space` User resource definition](https://slop.writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Operations/SSO/User/templates/User/UserResourceDef.yaml),
+[Backplane `mylogin.space` User resource definition](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Operations/SSO/User/templates/User/UserResourceDef.yaml),
 using the generated connection Secret for `DB_DATABASE`, `DB_USERNAME` and
 `DB_PASSWORD`; Backplane
 auto-generates the username and matching database name. The chart uses the
@@ -192,7 +192,7 @@ The database host defaults to the local-scoped PostgreSQL endpoint
 ApplicationSet must inject those site values and the matching PostgreSQL
 provider references.
 
-The current [Personal/Finances ApplicationSet](https://slop.writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Business/Personal/Finances.yaml)
+The current [Personal/Finances ApplicationSet](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Business/Personal/Finances.yaml)
 selects this chart for `core-home1-talos-prod` in `core-prod`, uses the Lovely
 renderer, and injects `firefly-app-key` plus the Firefly PostgreSQL provider
 pair `psql-home1-yvr`.

@@ -65,16 +65,16 @@ Workspaces remain separate application login clients. The forward-auth
 applications set Authentik's `meta_hide` flag, so they do not appear in users'
 Application Dashboard while remaining available to the outpost.
 
-The active [Personal Tasks ApplicationSet](https://slop.writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Business/Personal/Tasks.yaml)
+The active [Personal Tasks ApplicationSet](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Business/Personal/Tasks.yaml)
 selects `core-home1-talos-prod`, renders this chart through Lovely, and deploys
 to `core-prod`. It injects `cluster.name`, `datacenter`, and `region`, and
 attaches both routes to `main-gw` / `https-myloginspace`. The current storage
 definitions are the Backplane
-[storage ApplicationSet](https://slop.writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Storage/Base.yaml)
-and [PostgreSQL ApplicationSet](https://slop.writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Storage/PSQL.yaml);
+[storage ApplicationSet](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Storage/Base.yaml)
+and [PostgreSQL ApplicationSet](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Storage/PSQL.yaml);
 PostgreSQL host/provider selection follows those injected site values; do not
 replace it with local defaults. The User API contract is defined by the
-Backplane [User XRD](https://slop.writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Operations/SSO/User/templates/User/UserResourceDef.yaml).
+Backplane [User XRD](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Operations/SSO/User/templates/User/UserResourceDef.yaml).
 Back up both application databases and the
 uploads PVC before migration or deletion. The StorageClass is Retain and is
 site-specific; do not rename it after provisioning without planning a volume

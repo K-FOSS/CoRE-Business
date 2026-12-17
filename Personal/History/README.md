@@ -10,6 +10,10 @@ imports, exports and application storage on Longhorn RWX PVCs using the chart-ma
 containers share these claims so watched imports and generated files remain
 available to both processes.
 
+The public route permits Dawarich to be embedded by `https://office.mylogin.space`
+through its `Content-Security-Policy` `frame-ancestors` directive. The Office
+route allows Dawarich as a frame source alongside the existing SMS integrations.
+
 The app Pod has a dedicated migration init container using Dawarich's official
 `web-entrypoint.sh`; it waits for PostgreSQL, runs primary/data migrations and
 seeds before the web container starts. Dawarich's web entrypoint remains on the

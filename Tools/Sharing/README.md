@@ -7,6 +7,9 @@ self-hosted file and URL sharing service using the official
 site-local [Dragonfly](https://www.dragonflydb.io/) service. It is exposed at
 `snd.fyi` and `zipline.mylogin.space`; both Kutt and Zipline have Authentik OIDC
 configured for the `Sharing Users` group.
+Both public HTTPRoutes carry `mylogin.space/filter: anubis` to opt in to the
+shared [Backplane Security Filtering](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Security/Filtering/README.md)
+policy.
 The chart now creates a dedicated two-replica Dragonfly instance for this
 stack, rather than sharing the platform cache.
 

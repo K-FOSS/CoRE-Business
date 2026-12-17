@@ -51,13 +51,18 @@ controllers:
           {{- toYaml .Values.resources | nindent 10 }}
 
         securityContext:
-          allowPrivilegeEscalation: false
+          # The upstream Caddy binary carries cap_net_bind_service as a file
+          # capability. It cannot be executed with no_new_privs and all
+          # capabilities dropped, even though Moodist listens on port 8080.
+          allowPrivilegeEscalation: true
           runAsNonRoot: true
           runAsUser: 65534
           runAsGroup: 65534
           capabilities:
             drop:
               - ALL
+            add:
+              - NET_BIND_SERVICE
 
         probes:
           liveness:

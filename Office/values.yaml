@@ -499,6 +499,7 @@ nextcloud:
     labels:
       wan-mode: 'public'
       lan-mode: 'private'
+      mylogin.space/filter: 'anubis'
     hostnames:
       - 'office.mylogin.space'
     parentRefs:

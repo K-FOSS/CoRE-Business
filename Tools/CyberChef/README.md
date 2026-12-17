@@ -4,7 +4,9 @@ This chart deploys CyberChef through the bjw-s common library. It runs two
 replicas behind a ClusterIP Service and exposes each hostname in
 `cyberchef.domains` through one Gateway API HTTPRoute carrying public and
 private network-policy labels. The route is annotated for discovery by the
-`core` Forecastle instance.
+`core` Forecastle instance and carries `mylogin.space/filter: anubis` to opt in
+to the shared [Backplane Security Filtering](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Security/Filtering/README.md)
+policy. Both the primary and K8GB routes carry the filter label.
 
 The chart also creates one `k8gb.io/v1beta1` `Gslb` for each hostname in each
 CyberChef cluster. Every resource references the generated HTTPRoute and uses

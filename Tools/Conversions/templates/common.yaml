@@ -186,6 +186,7 @@ route:
     labels:
       wan-mode: 'public'
       lan-mode: 'private'
+      mylogin.space/filter: 'anubis'
     parentRefs:
       - group: 'gateway.networking.k8s.io'
         kind: Gateway

@@ -3,6 +3,9 @@
 CoRE Office deploys the document and file-collaboration stack. The current
 values enable Nextcloud, Collabora Online and a Stirling-PDF workload. Vikunja
 configuration remains in the values file but is disabled.
+The Nextcloud and Stirling-PDF HTTPRoutes carry `mylogin.space/filter: anubis`
+to opt in to the shared [Backplane Security Filtering](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Security/Filtering/README.md)
+policy.
 
 This directory is a Lovely rendering unit: it contains a Helm chart and a
 `kustomization.yaml` that adds the production environment label. Inspecting or

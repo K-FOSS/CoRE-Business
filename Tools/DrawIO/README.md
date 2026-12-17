@@ -5,6 +5,9 @@ library. It runs two replicas behind a ClusterIP Service and exposes each
 hostname in `drawio.domains` through a Gateway API HTTPRoute carrying public
 and private network-policy labels. The primary route is visible in the `Tools`
 group of the `core` Forecastle instance under the friendly name `DrawIO`.
+Both the primary and K8GB routes carry `mylogin.space/filter: anubis` to opt in
+to the shared [Backplane Security Filtering](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Security/Filtering/README.md)
+policy.
 
 For global DNS balancing, the chart creates a second HTTPRoute for each host
 under `k8gb.domain` and one `k8gb.io/v1beta1` `Gslb` per hostname. Each Gslb

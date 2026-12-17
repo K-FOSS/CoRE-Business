@@ -162,7 +162,7 @@ persistence:
 route:
   app:
     kind: 'HTTPRoute'
-    labels: {wan-mode: 'public', lan-mode: 'private'}
+    labels: {wan-mode: 'public', lan-mode: 'private', mylogin.space/filter: 'anubis'}
     hostnames: []
     rules:
       - matches: [{path: {type: 'PathPrefix', value: '/'}}]

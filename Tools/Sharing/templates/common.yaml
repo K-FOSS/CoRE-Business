@@ -131,6 +131,7 @@ route:
     labels:
       wan-mode: 'public'
       lan-mode: 'private'
+      mylogin.space/filter: 'anubis'
     annotations:
       forecastle.stakater.com/expose: 'true'
       forecastle.stakater.com/instance: 'core'
@@ -150,6 +151,7 @@ route:
     labels:
       wan-mode: 'public'
       lan-mode: 'private'
+      mylogin.space/filter: 'anubis'
     annotations:
       forecastle.stakater.com/expose: 'true'
       forecastle.stakater.com/instance: 'core'

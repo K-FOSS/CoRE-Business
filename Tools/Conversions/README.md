@@ -150,6 +150,9 @@ runtime generator and ExternalSecret are ordered before the Deployment. The
 Service forwards port 80 to 1349. The route carries
 `wan-mode: public` and `lan-mode: private` labels and a 600-second timeout;
 those labels describe gateway reachability and do not provide authentication.
+The route also carries `mylogin.space/filter: anubis` to opt in to the shared
+[Backplane Security Filtering](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Security/Filtering/README.md)
+policy.
 The live endpoint is private because the Authentik Workspace creates the
 application and entitlement, both bound to the `SnapOtter Users` group. The Workspace writes
 `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET` and `OIDC_ISSUER_URL` to

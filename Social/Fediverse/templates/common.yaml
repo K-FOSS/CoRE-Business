@@ -50,6 +50,14 @@
 {{- fail "tranquil.hostname must be a public DNS hostname without scheme, port or wildcard" -}}
 {{- end }}
 {{- end }}
+{{- if .Values.sharkey.enabled }}
+{{- $_ := required "sharkey.hostname is required when Sharkey is enabled" .Values.sharkey.hostname -}}
+{{- $_ := required "sharkey.redis.host must be injected by the owning ApplicationSet when Sharkey is enabled" .Values.sharkey.redis.host -}}
+{{- $_ := required "sharkey.redis.secretName must be injected by the owning ApplicationSet when Sharkey is enabled" .Values.sharkey.redis.secretName -}}
+{{- if not (regexMatch "^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$" .Values.sharkey.hostname) -}}
+{{- fail "sharkey.hostname must be a public DNS hostname without scheme, port or wildcard" -}}
+{{- end -}}
+{{- end }}
 {{- define "app-template.hardcodedValues" -}}
 {{- if .Values.mastodon.enabled }}
 {{- $exporter := mergeOverwrite (dict "bindAddress" "0.0.0.0" "resources" (dict "requests" (dict "cpu" "10m" "memory" "64Mi") "limits" (dict "memory" "256Mi"))) (default dict .Values.mastodon.monitoring.exporter) -}}

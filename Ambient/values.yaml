@@ -32,9 +32,11 @@ route:
     labels:
       wan-mode: 'public'
       lan-mode: 'private'
+      mylogin.space/filter: 'anubis'
   moodist-k8gb:
     annotations: {}
-    labels: {}
+    labels:
+      mylogin.space/filter: 'anubis'
 
 env: testing
 

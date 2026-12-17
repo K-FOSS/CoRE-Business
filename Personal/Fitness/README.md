@@ -15,7 +15,7 @@ It serves `gym.mylogin.space` through a Gateway API HTTPRoute. The web
 container proxies `/api` to the internal API Service so openGym's WebAuthn
 passkey flow remains on one HTTPS origin.
 
-The owning [Fitness ApplicationSet](https://slop.writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Business/Personal/Fitness.yaml)
+The owning [Fitness ApplicationSet](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Business/Personal/Fitness.yaml)
 selects `core-home1-talos-prod`, deploys to `core-fitness-prod`, and renders
 this path with the [Argo CD Lovely plugin](https://github.com/crumbhole/argocd-lovely-plugin).
 It injects the cluster identity and the `main-gw` / `https-myloginspace` Gateway

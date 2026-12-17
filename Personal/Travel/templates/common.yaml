@@ -283,6 +283,7 @@ route:
     labels:
       wan-mode: 'public'
       lan-mode: 'private'
+      mylogin.space/filter: 'anubis'
     hostnames: []
     rules:
       - matches:
@@ -297,6 +298,7 @@ route:
     labels:
       wan-mode: 'public'
       lan-mode: 'private'
+      mylogin.space/filter: 'anubis'
     hostnames: []
     rules:
       - matches:
@@ -312,6 +314,7 @@ route:
     labels:
       wan-mode: 'public'
       lan-mode: 'private'
+      mylogin.space/filter: 'anubis'
     hostnames: []
     rules:
       - matches:
@@ -327,6 +330,7 @@ route:
     labels:
       wan-mode: 'public'
       lan-mode: 'private'
+      mylogin.space/filter: 'anubis'
     hostnames: []
     rules:
       - matches:
@@ -342,6 +346,7 @@ route:
     labels:
       wan-mode: 'public'
       lan-mode: 'private'
+      mylogin.space/filter: 'anubis'
     hostnames: []
     rules:
       - matches:

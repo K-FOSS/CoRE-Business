@@ -46,7 +46,9 @@ route:
       forecastle.stakater.com/instance: 'core'
       forecastle.stakater.com/group: 'Tools'
       forecastle.stakater.com/appName: 'DrawIO'
-    labels: {}
+    labels:
+      mylogin.space/filter: 'anubis'
   drawio-k8gb:
     annotations: {}
-    labels: {}
+    labels:
+      mylogin.space/filter: 'anubis'

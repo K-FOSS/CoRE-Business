@@ -5,7 +5,9 @@ common library](https://bjw-s-labs.github.io/helm-charts/docs/common-library/).
 It runs two replicas behind a ClusterIP Service and exposes
 `sounds.mylogin.space` through a Gateway API HTTPRoute. The route is visible in
 the `Tools` group of the `core` Forecastle instance under the friendly name
-`Moodist`.
+`Moodist`. Both the primary and K8GB routes carry `mylogin.space/filter: anubis`
+to opt in to the shared [Backplane Security Filtering](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Security/Filtering/README.md)
+policy.
 
 The chart also creates a second HTTPRoute at `sounds.gslb.mylogin.space` and a
 `k8gb.io/v1beta1` `Gslb` for each hostname. Each Gslb references that secondary

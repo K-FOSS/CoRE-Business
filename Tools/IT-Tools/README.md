@@ -6,6 +6,9 @@ It runs two stateless replicas behind a ClusterIP Service and exposes
 `it-tools.mylogin.space` through a Gateway API HTTPRoute attached to the
 `main-gw` `https-myloginspace` listener. The route is discoverable in the
 `Tools` group of the `core` Forecastle instance.
+The route carries `mylogin.space/filter: anubis` to opt in to the shared
+[Backplane Security Filtering](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Security/Filtering/README.md)
+policy.
 
 The official image is pinned to release `2024.10.22-7ca5933` and its published
 GHCR digest. The workload does not need persistent storage, runtime secrets or

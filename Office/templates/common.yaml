@@ -111,6 +111,7 @@ route:
     labels:
       wan-mode: 'public'
       lan-mode: 'private'
+      mylogin.space/filter: 'anubis'
 
     hostnames:
       - {{ $.Values.pdf.domain }}

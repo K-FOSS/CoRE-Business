@@ -45,7 +45,9 @@ route:
       forecastle.stakater.com/instance: 'core'
       forecastle.stakater.com/group: 'Tools'
       forecastle.stakater.com/appName: 'CyberChef'
-    labels: {}
+    labels:
+      mylogin.space/filter: 'anubis'
   cyberchef-k8gb:
     annotations: {}
-    labels: {}
+    labels:
+      mylogin.space/filter: 'anubis'
