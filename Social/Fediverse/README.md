@@ -1,11 +1,14 @@
 # CoRE-Business/Social/Fediverse
 
 This chart is the federated-social application stack for CoRE. It currently
-deploys the official [Mastodon](https://joinmastodon.org/) service as a small
+deploys [Mastodon](https://joinmastodon.org/) using TheEssem's
+[Chuckya fork](https://github.com/TheEssem/chuckya) as a small
 Kubernetes instance using the [BJW-S Common library
 chart](https://bjw-s-labs.github.io/helm-charts/docs/common-library/) 5.0.1.
-The stack is intended to grow to include Bluesky, PeerTube, Lemmy and related
-federated services as their deployment components are added.
+It also has disabled [Sharkey](https://joinsharkey.org/) support, based on the
+[upstream Sharkey project](https://activitypub.software/TransFem-org/Sharkey),
+for a `mylogin.social` instance. Its site-local Dragonfly endpoint and Secret
+are intentionally left for the owning ApplicationSet to inject before activation.
 Mastodon web, streaming, Sidekiq and database migrations are rendered through
 Common. The public [Gateway API](https://gateway-api.sigs.k8s.io/) route sends
 `/api/v1/streaming` to Mastodon’s streaming process and all other paths to web.
@@ -24,7 +27,12 @@ the backend did not process the request, so retries do not replay completed
 state changes. HTTP 5xx, timeouts and other post-delivery failures are not
 retried. Kubernetes startup, readiness and liveness probes remain specific to
 each container, including the separate `/health` and
-`/api/v1/streaming/health` endpoints.
+`/api/v1/streaming/health` endpoints. Mastodon web, streaming and Sidekiq
+Deployments require a replica to remain Ready for 30 seconds before Kubernetes
+counts it as available for rollout progress. Web and streaming readiness probes
+also wait 30 seconds after container start before their first check, delaying
+traffic to a new replica until that interval has elapsed and its health check
+passes.
 Because the route-targeted policy overrides the Gateway-targeted `main-gw`
 policy, it also carries that policy's compression, connection buffer, DNS,
 HTTP/2, WebSocket upgrade, TCP keepalive, connection idle, maximum connection
@@ -32,15 +40,13 @@ duration, and TCP connect timeout settings. The HTTPRoute gives media and
 profile-image uploads a longer deadline, keeps 45-second backend and 60-second
 request timeouts for ordinary web requests, and disables both route timeouts
 for streaming.
-The web, Sidekiq and migration workloads use the
-[Glitch-soc Mastodon](https://github.com/glitch-soc/mastodon) 5.0.0 image pinned
-to an immutable GHCR manifest digest. Streaming uses Mastodon’s separate
-`mastodon-streaming` 5.0.1 image, also pinned to its immutable digest; the
-official container documentation uses that image for the streaming process.
-The [Mastodon 5.0.1 release](https://github.com/mastodon/mastodon/releases/tag/v5.0.1)
-fixes an open redirect and updates dependencies after the redesigned web
-interface in 5.0.0. It requires database migrations, streaming server restart
-and asset recompilation. The pinned container image includes the compiled assets. The
+Web, Sidekiq and migration workloads use the requested Chuckya nightly security
+image, pinned to an immutable GHCR manifest digest and source commit
+[`82f4403`](https://github.com/TheEssem/chuckya/commit/82f4403ea143730d6396ec78d05de8cc59e1f0fe).
+Streaming remains on Mastodon’s separate official `mastodon-streaming` 5.0.3
+image, also pinned to its immutable digest; the official container documentation
+uses that image for the streaming process. The Chuckya image identifies itself
+as `nightly.2026-12-18-security` and includes compiled assets. The
 chart runs pre-deployment migrations with
 `SKIP_POST_DEPLOYMENT_MIGRATIONS=true` at sync wave `10`, rolls out web,
 streaming and Sidekiq at wave `20`, then runs post-deployment migrations at
@@ -48,9 +54,22 @@ wave `30`. This matches the 4.7-to-5.0 upgrade path; back up PostgreSQL before
 reconciling the new image.
 
 Each top-level service is independently controlled by its `enabled` value:
-`mastodon.enabled`, `bluesky.enabled` and `tranquil.enabled`. Disabling a
+`mastodon.enabled`, `bluesky.enabled`, `tranquil.enabled` and
+`sharkey.enabled`. Disabling a
 service removes its workloads, routes, identity claim, auxiliary secrets and
 service-specific supporting resources from the rendered chart.
+
+Sharkey is disabled by default and is not currently rendered by the active
+ApplicationSet. When enabled, it runs the digest-pinned official Sharkey image
+as one replica, uses the current `mylogin.space` `User` claim for its dedicated
+PostgreSQL role and database, persists local media files on a retained
+ReadWriteOnce Longhorn PVC, and exposes `mylogin.social` through a public
+Gateway API HTTPRoute. Its config uses PostgreSQL's SQL-like full-text search
+and TLS to connect to Dragonfly. The ApplicationSet must inject the site-local
+Dragonfly hostname and password Secret name/key before enabling Sharkey. The
+configured Redis database is `155`; allocate and document that number in the
+Backplane Dragonfly registry before activation. Sharkey's upstream config has
+no object-storage settings, so its media files use the retained PVC.
 
 When `bluesky.enabled` is true, this chart also deploys the official
 [Bluesky Personal Data Server](https://github.com/bluesky-social/pds), using
