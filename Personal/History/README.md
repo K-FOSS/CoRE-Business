@@ -8,7 +8,9 @@ traffic at `http://history.core-prod.svc.cluster.local:3000/`, and retains
 imports, exports and application storage on Longhorn RWX PVCs using the chart-managed
 `core-history-rwx` StorageClass with two replicas and migration disabled. The web and Sidekiq
 containers share these claims so watched imports and generated files remain
-available to both processes.
+available to both processes. The route carries `mylogin.space/filter: anubis`
+to opt in to the shared [Backplane Security Filtering](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Security/Filtering/README.md)
+policy.
 
 The public route permits Dawarich to be embedded by `https://office.mylogin.space`
 through its `Content-Security-Policy` `frame-ancestors` directive. The Office

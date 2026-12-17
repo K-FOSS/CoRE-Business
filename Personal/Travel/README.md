@@ -5,9 +5,12 @@ logging, and tracking applications for
 [K-FOSS/CoRE-Business](https://github.com/K-FOSS/CoRE-Business).
 
 The active stack is AdventureLog, TREK, and AirTrail, deployed by the
-[Personal Travel ApplicationSet](https://slop.writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Business/Personal/Travel.yaml)
+[Personal Travel ApplicationSet](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Business/Personal/Travel.yaml)
 to `core-home1-talos-prod` in `core-prod` through Lovely. It is a
 [BJW-S Common library chart](https://bjw-s-labs.github.io/helm-charts/docs/common-library/).
+All five application HTTPRoutes carry `mylogin.space/filter: anubis` to opt in
+to the shared [Backplane Security Filtering](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Security/Filtering/README.md)
+policy, including the separate TREK API route.
 AdventureLog is the [self-hosted travel tracker and trip planner](https://adventurelog.app/)
 from [seanmorley15/AdventureLog](https://github.com/seanmorley15/AdventureLog), pinned here
 to v0.13.0.
@@ -56,10 +59,10 @@ the site's shared Backplane database service through a
 `mylogin.space/v1alpha1 User` resource, and the chart enables the required
 PostGIS extension with Crossplane.
 The relevant site services are owned by the Backplane
-[Storage ApplicationSet](https://slop.writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Storage/Base.yaml)
-and [PostgreSQL ApplicationSet](https://slop.writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Storage/PSQL.yaml)
+[Storage ApplicationSet](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Storage/Base.yaml)
+and [PostgreSQL ApplicationSet](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Storage/PSQL.yaml)
 ApplicationSets; the database user contract is defined by the
-[Backplane User XRD](https://slop.writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Operations/SSO/User/templates/User/UserResourceDef.yaml).
+[Backplane User XRD](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Operations/SSO/User/templates/User/UserResourceDef.yaml).
 The generated Django secret and first-admin password are retained by External
 Secrets; no credential values are committed.
 

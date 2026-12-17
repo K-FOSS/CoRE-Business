@@ -13,7 +13,10 @@ self-hosted workout and body-weight tracker, with the
 [BJW-S Common library](https://bjw-s-labs.github.io/helm-charts/docs/common-library/).
 It serves `gym.mylogin.space` through a Gateway API HTTPRoute. The web
 container proxies `/api` to the internal API Service so openGym's WebAuthn
-passkey flow remains on one HTTPS origin.
+passkey flow remains on one HTTPS origin. Its HTTPRoute carries
+`mylogin.space/filter: anubis` to opt in to the shared
+[Backplane Security Filtering](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Security/Filtering/README.md)
+policy.
 
 The owning [Fitness ApplicationSet](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Business/Personal/Fitness.yaml)
 selects `core-home1-talos-prod`, deploys to `core-fitness-prod`, and renders

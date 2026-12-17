@@ -10,7 +10,10 @@ self-hosted habit tracker, rendered through the
 
 The chart uses the pinned Donetick `v0.1.86` image and exposes a private
 Gateway API `HTTPRoute` at `tasks.mylogin.space`. It uses the site PostgreSQL
-service through a Backplane `mylogin.space/v1alpha1 User` resource. The
+service through a Backplane `mylogin.space/v1alpha1 User` resource. Both
+Donetick and HabitSync routes carry `mylogin.space/filter: anubis` to opt in to
+the shared [Backplane Security Filtering](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Security/Filtering/README.md)
+policy. The
 generated database name is the generated connection Secret's `username` key,
 so the application uses the same value for `DT_DATABASE_USER` and
 `DT_DATABASE_NAME`. A retained 10Gi Longhorn PVC stores Donetick's local

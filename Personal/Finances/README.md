@@ -8,6 +8,10 @@ the starting point and current reference implementation; additional apps can
 be added when they provide a distinct capability.
 
 The chart deploys Firefly III by default and includes opt-in WYGIWYH support.
+Its service and Authentik outpost HTTPRoutes carry
+`mylogin.space/filter: anubis` to opt in to the shared
+[Backplane Security Filtering](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Security/Filtering/README.md)
+policy.
 Wealthfolio and a Bloomberg-like market-research workstation remain desired
 future components; they still require separate ownership, rendering,
 persistence, access, and data-provider design.
