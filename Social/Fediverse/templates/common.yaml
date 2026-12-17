@@ -49,6 +49,17 @@
 {{- if not (regexMatch "^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$" .Values.tranquil.hostname) }}
 {{- fail "tranquil.hostname must be a public DNS hostname without scheme, port or wildcard" -}}
 {{- end }}
+{{- range .Values.tranquil.additionalDomains }}
+{{- if not (regexMatch "^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$" .) }}
+{{- fail "tranquil.additionalDomains entries must be public DNS hostnames without scheme, port or wildcard" -}}
+{{- end }}
+{{- end }}
+{{- if .Values.tranquil.gslb.enabled }}
+{{- $_ := required "tranquil.gslb.hostname is required when Tranquil GSLB is enabled" .Values.tranquil.gslb.hostname -}}
+{{- if not (regexMatch "^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$" .Values.tranquil.gslb.hostname) }}
+{{- fail "tranquil.gslb.hostname must be a public DNS hostname without scheme, port or wildcard" -}}
+{{- end }}
+{{- end }}
 {{- end }}
 {{- if .Values.sharkey.enabled }}
 {{- $_ := required "sharkey.hostname is required when Sharkey is enabled" .Values.sharkey.hostname -}}
@@ -662,6 +673,166 @@ controllers:
 
 {{- end }}
 {{- end }}
+{{- define "sharkey.hardcodedValues" -}}
+{{- if .Values.sharkey.enabled }}
+configMaps:
+  sharkey-config:
+    forceRename: 'sharkey-config'
+    includeInChecksum: true
+    includeChecksumInControllers: ['sharkey']
+    data:
+      'default.yml': |
+        url: {{ printf "https://%s/" .Values.sharkey.hostname | quote }}
+        port: 3000
+        address: '0.0.0.0'
+        db:
+          host: {{ default (printf "psql-int.%s.%s.%s.mylogin.space" .Values.cluster.name .Values.datacenter .Values.region) .Values.sharkey.psql.host | quote }}
+          port: {{ .Values.sharkey.psql.port }}
+          db: {{ .Values.sharkey.psql.database | quote }}
+          user: {{ .Values.sharkey.user.username | quote }}
+        redis:
+          host: {{ .Values.sharkey.redis.host | quote }}
+          port: {{ .Values.sharkey.redis.port }}
+          db: {{ .Values.sharkey.redis.database }}
+          tls: {}
+        fulltextSearch:
+          provider: 'sqlLike'
+        signToActivityPubGet: true
+controllers:
+  sharkey:
+    type: 'deployment'
+    replicas: 1
+    strategy: 'Recreate'
+    pod:
+      annotations:
+        secret.reloader.stakater.com/reload: {{ .Values.sharkey.redis.secretName | quote }}
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 991
+        runAsGroup: 991
+        fsGroup: 991
+        fsGroupChangePolicy: 'OnRootMismatch'
+        seccompProfile:
+          type: 'RuntimeDefault'
+    containers:
+      sharkey:
+        image:
+          {{- toYaml .Values.sharkey.image | nindent 10 }}
+        env:
+          DATABASE_DB: {{ .Values.sharkey.psql.database | quote }}
+          DATABASE_USER:
+            valueFrom:
+              secretKeyRef:
+                name: {{ .Values.sharkey.user.connectionSecretName | quote }}
+                key: 'username'
+                optional: false
+          DATABASE_PASSWORD:
+            valueFrom:
+              secretKeyRef:
+                name: {{ .Values.sharkey.user.connectionSecretName | quote }}
+                key: 'password'
+                optional: false
+          MK_CONFIG_REDIS_PASS:
+            valueFrom:
+              secretKeyRef:
+                name: {{ .Values.sharkey.redis.secretName | quote }}
+                key: {{ .Values.sharkey.redis.passwordSecretKey | quote }}
+                optional: false
+        ports:
+          - name: http
+            containerPort: 3000
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: false
+          capabilities:
+            drop: ['ALL']
+        resources:
+          {{- toYaml .Values.sharkey.resources | nindent 10 }}
+        probes:
+          startup:
+            enabled: true
+            type: 'HTTP'
+            path: '/'
+            port: 3000
+            spec:
+              periodSeconds: 10
+              timeoutSeconds: 5
+              failureThreshold: 60
+          readiness:
+            enabled: true
+            type: 'HTTP'
+            path: '/'
+            port: 3000
+          liveness:
+            enabled: true
+            type: 'HTTP'
+            path: '/'
+            port: 3000
+            spec:
+              periodSeconds: 30
+              timeoutSeconds: 5
+              failureThreshold: 5
+service:
+  sharkey:
+    controller: 'sharkey'
+    ports:
+      http:
+        port: 3000
+        protocol: 'HTTP'
+route:
+  sharkey:
+    kind: 'HTTPRoute'
+    labels:
+      lan-mode: 'private'
+      wan-mode: 'public'
+    hostnames:
+      - {{ .Values.sharkey.hostname | quote }}
+    parentRefs:
+      - kind: 'Gateway'
+        name: {{ .Values.gateway.name | quote }}
+        namespace: {{ .Values.gateway.namespace | quote }}
+        sectionName: {{ .Values.gateway.sectionName | quote }}
+    rules:
+      - matches:
+          - path:
+              type: 'PathPrefix'
+              value: '/'
+        timeouts:
+          request: '0s'
+          backendRequest: '0s'
+        backendRefs:
+          - identifier: 'sharkey'
+            port: 3000
+persistence:
+  sharkey-config:
+    type: 'configMap'
+    identifier: 'sharkey-config'
+    items:
+      - key: 'default.yml'
+        path: 'default.yml'
+    advancedMounts:
+      sharkey:
+        sharkey:
+          - path: '/sharkey/.config/default.yml'
+            subPath: 'default.yml'
+            readOnly: true
+  sharkey-files:
+    type: 'persistentVolumeClaim'
+    forceRename: 'sharkey-files'
+    storageClass: {{ .Values.sharkey.storage.storageClass | quote }}
+    accessMode: 'ReadWriteOnce'
+    size: {{ .Values.sharkey.storage.size | quote }}
+    retain: true
+    annotations:
+      argocd.argoproj.io/sync-options: 'Prune=false,Delete=false'
+    advancedMounts:
+      sharkey:
+        sharkey:
+          - path: '/sharkey/files'
+{{- end }}
+{{- end }}
+
 {{- define "bluesky.hardcodedValues" -}}
 {{- if .Values.bluesky.enabled }}
 controllers:
@@ -1147,6 +1318,7 @@ controllers:
           SERVER_HOST: '0.0.0.0'
           SERVER_PORT: '3000'
           PDS_HOSTNAME: {{ .Values.tranquil.hostname | quote }}
+          PDS_USER_HANDLE_DOMAINS: {{ join "," (concat (list .Values.tranquil.hostname) .Values.tranquil.additionalDomains) | quote }}
           DATABASE_URL: {{ printf "postgres://$(A_TRANQUIL_DB_USERNAME):$(A_TRANQUIL_DB_PASSWORD)@%s:%s/$(A_TRANQUIL_DB_USERNAME)" (default (printf "psql-local.%s.%s.%s.mylogin.space" .Values.cluster.name .Values.datacenter .Values.region) .Values.tranquil.psql.host) (toString .Values.tranquil.psql.port) | quote }}
           DATABASE_MAX_CONNECTIONS: {{ .Values.tranquil.psql.maxConnections | quote }}
           DATABASE_MIN_CONNECTIONS: {{ .Values.tranquil.psql.minConnections | quote }}
@@ -1301,9 +1473,7 @@ route:
     kind: 'HTTPRoute'
     labels:
       lan-mode: 'private'
-    hostnames:
-      - {{ .Values.tranquil.hostname | quote }}
-      - {{ printf "*.%s" .Values.tranquil.hostname | quote }}
+    hostnames: {{ concat (list .Values.tranquil.hostname (printf "*.%s" .Values.tranquil.hostname)) .Values.tranquil.additionalDomains | toJson }}
     parentRefs:
       - kind: 'Gateway'
         name: {{ .Values.gateway.name | quote }}
@@ -1320,6 +1490,31 @@ route:
         backendRefs:
           - identifier: 'tranquil'
             port: 3000
+{{- if .Values.tranquil.gslb.enabled }}
+  tranquilGslb:
+    kind: 'HTTPRoute'
+    forceRename: 'tranquil-pds-k8gb'
+    labels:
+      lan-mode: 'private'
+    hostnames:
+      - {{ .Values.tranquil.gslb.hostname | quote }}
+    parentRefs:
+      - kind: 'Gateway'
+        name: {{ .Values.gateway.name | quote }}
+        namespace: {{ .Values.gateway.namespace | quote }}
+        sectionName: {{ .Values.gateway.sectionName | quote }}
+    rules:
+      - matches:
+          - path:
+              type: 'PathPrefix'
+              value: '/'
+        timeouts:
+          request: '0s'
+          backendRequest: '0s'
+        backendRefs:
+          - identifier: 'tranquil'
+            port: 3000
+{{- end }}
 {{- end }}
 {{- end }}
 
@@ -1676,5 +1871,18 @@ ONE_CLICK_SSO_LOGIN: 'true'
 {{- $_ := set .Values.controllers "tranquil" (index $tranquilValues.controllers "tranquil") -}}
 {{- $_ := set .Values.service "tranquil" (index $tranquilValues.service "tranquil") -}}
 {{- $_ := set .Values.route "tranquil" (index $tranquilValues.route "tranquil") -}}
+{{- if .Values.tranquil.gslb.enabled }}
+{{- $_ := set .Values.route "tranquilGslb" (index $tranquilValues.route "tranquilGslb") -}}
+{{- end }}
+{{- end }}
+{{- if .Values.sharkey.enabled }}
+{{- $sharkeyValues := include "sharkey.hardcodedValues" . | fromYaml -}}
+{{- $_ := set .Values "configMaps" (default (dict) .Values.configMaps) -}}
+{{- $_ := set .Values.configMaps "sharkey-config" (index $sharkeyValues.configMaps "sharkey-config") -}}
+{{- $_ := set .Values.controllers "sharkey" (index $sharkeyValues.controllers "sharkey") -}}
+{{- $_ := set .Values.service "sharkey" (index $sharkeyValues.service "sharkey") -}}
+{{- $_ := set .Values.route "sharkey" (index $sharkeyValues.route "sharkey") -}}
+{{- $_ := set .Values.persistence "sharkey-config" (index $sharkeyValues.persistence "sharkey-config") -}}
+{{- $_ := set .Values.persistence "sharkey-files" (index $sharkeyValues.persistence "sharkey-files") -}}
 {{- end }}
 {{- include "bjw-s.common.loader.generate" . -}}
