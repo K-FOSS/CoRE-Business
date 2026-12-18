@@ -210,46 +210,53 @@ mastodon:
     sidekiqDedicated:
       default:
         requests:
-          cpu: '250m'
-          memory: '1Gi'
+          cpu: '100m'
+          memory: '512Mi'
         limits:
-          memory: '4Gi'
+          cpu: '1'
+          memory: '2Gi'
       push:
         requests:
-          cpu: '250m'
-          memory: '1Gi'
+          cpu: '100m'
+          memory: '512Mi'
         limits:
-          memory: '4Gi'
+          cpu: '1'
+          memory: '2Gi'
       ingress:
         requests:
-          cpu: '250m'
-          memory: '1Gi'
+          cpu: '100m'
+          memory: '512Mi'
         limits:
-          memory: '4Gi'
+          cpu: '1'
+          memory: '2Gi'
       mailers:
         requests:
-          cpu: '100m'
-          memory: '512Mi'
+          cpu: '50m'
+          memory: '256Mi'
         limits:
-          memory: '2Gi'
-      pull:
-        requests:
           cpu: '250m'
           memory: '1Gi'
+      pull:
+        requests:
+          cpu: '100m'
+          memory: '512Mi'
         limits:
-          memory: '4Gi'
+          cpu: '1'
+          memory: '2Gi'
       fasp:
         requests:
-          cpu: '100m'
-          memory: '512Mi'
+          cpu: '50m'
+          memory: '256Mi'
         limits:
-          memory: '2Gi'
+          cpu: '250m'
+          memory: '1Gi'
       scheduler:
         requests:
-          cpu: '100m'
-          memory: '512Mi'
+          cpu: '50m'
+          memory: '256Mi'
         limits:
-          memory: '2Gi'
+          cpu: '250m'
+          memory: '1Gi'
     migrate:
       requests:
         cpu: '500m'
