@@ -5,4 +5,4 @@ metadata:
   labels:
     grafana_dashboard: 'true'
 data:
-  synapse.url: 'https://raw.githubusercontent.com/element-hq/synapse/0adca7d1f768f45edf9452e423d32e46d4688767/contrib/grafana/synapse.json'
+  synapse.url: 'https://raw.githubusercontent.com/element-hq/synapse/9a0ba17428e6213c923c8e7c1bb5ccb236f19878/contrib/grafana/synapse.json'

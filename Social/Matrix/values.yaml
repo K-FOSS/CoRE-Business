@@ -32,7 +32,7 @@ element:
   hostname: 'element.mylogin.space'
   image:
     repository: 'ghcr.io/element-hq/element-web'
-    tag: 'v1.12.35@sha256:406b48b80153818284a235fa3600b2a5b5b6b0aa0e4ef4896b36d8d3461352f3'
+    tag: 'v1.12.38@sha256:12705b22eedb9345ea42b882e6296730b4c335e4dc02b7831ca2abeb79a9b99f'
     pullPolicy: 'IfNotPresent'
   resources:
     requests:
@@ -45,7 +45,7 @@ ketesa:
   hostname: 'matrix-admin.mylogin.space'
   image:
     repository: 'ghcr.io/etkecc/ketesa'
-    tag: 'v1.5.2@sha256:1b9c40be1dcc3c7a4913c5231fa06a08e38ac0ab547ccb3858ad004151e04b1c'
+    tag: 'v1.5.3@sha256:d381757e9e3c2d931b25b1e8a4f4e888f85c300a29c3f47c0768969043dff0bd'
     pullPolicy: 'IfNotPresent'
   resources:
     requests:
@@ -62,7 +62,7 @@ mas:
     enabled: true
   image:
     repository: 'ghcr.io/element-hq/matrix-authentication-service'
-    tag: '1.29.0@sha256:9247315c9e86096aaaa393c7b4b685dc506010e09ff4b89331ef2ed4854167af'
+    tag: '1.31.1@sha256:35d46757d2f2848c648c497ad0ad1a3bbb34e21034d6fd49a8e75046e63c6255'
     pullPolicy: 'IfNotPresent'
   user:
     name: 'matrix-mas'
@@ -87,7 +87,7 @@ synapse:
     port: 9000
   image:
     repository: 'ghcr.io/element-hq/synapse'
-    tag: 'v1.165.0@sha256:673b4223c81a7634fd07d832b939a58f97081cfdaae7cdd2d1664cdcf7611b62'
+    tag: 'v1.167.1@sha256:7349ce7195d8154b9aa1ba683cbae695d94b8eae172819bd3b372b94f2eb0550'
     pullPolicy: 'IfNotPresent'
   user:
     name: 'matrix-synapse'
