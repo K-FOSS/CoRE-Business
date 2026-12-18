@@ -37,11 +37,11 @@ mastodon:
     uploadBackendRequestTimeout: '3m'
   image:
     repository: 'ghcr.io/theessem/mastodon'
-    tag: 'nightly.2026-12-18-security@sha256:a796e1218fdad97c551fef5fef3a430ef6bbf8ac7796e6fc496da13875401de5'
+    tag: 'nightly.2026-12-18@sha256:06a86b47b5378d889e39a54fd07be7d7f0ee617641ab074575e95fbdb776c269'
     pullPolicy: 'IfNotPresent'
   streamingImage:
     repository: 'ghcr.io/theessem/mastodon-streaming'
-    tag: 'nightly.2026-12-18-security@sha256:803d982fb905670f4497b1c8437eb80938533de3f3419d16acb754a10dd0a83a'
+    tag: 'nightly.2026-12-18@sha256:f4bab475dbcaf2b91248a9f266dd88e7d806c50d99c5958b9b041968b5c6a0c7'
     pullPolicy: 'IfNotPresent'
   user:
     name: 'mastodon'
