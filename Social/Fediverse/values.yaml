@@ -569,7 +569,7 @@ tranquil:
     repository: 'atcr.io/tranquil.farm/tranquil-pds'
     # Explicit infrastructure-approved release tag; do not follow mutable
     # `latest`.
-    tag: 'v0.8.0'
+    tag: 'v0.10.0'
     pullPolicy: 'IfNotPresent'
   imagePullSecret:
     name: 'tranquil-pds-registry'
