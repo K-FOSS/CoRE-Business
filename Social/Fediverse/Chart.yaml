@@ -2,7 +2,7 @@ apiVersion: v2
 name: 'core-business-social-fediverse'
 description: 'Federated social stack for Mastodon, Bluesky PDS, Tranquil and optional Sharkey using BJW-S Common, Crossplane and mylogin.space User resources'
 type: 'application'
-version: '1.0.4'
+version: '1.0.5'
 appVersion: 'nightly.2026-12-18-security'
 kubeVersion: '>=1.31.0-0'
 home: 'https://joinmastodon.org/'

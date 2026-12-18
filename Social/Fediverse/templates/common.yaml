@@ -450,7 +450,16 @@ controllers:
       sidekiq:
         image:
           {{- toYaml .Values.mastodon.image | nindent 10 }}
-        args: ['bundle', 'exec', 'sidekiq', '-c', {{ .Values.mastodon.concurrency.sidekiqThreads | quote }}]
+        args:
+          - 'bundle'
+          - 'exec'
+          - 'sidekiq'
+          - '-c'
+          - {{ .Values.mastodon.concurrency.sidekiqThreads | quote }}
+          {{- range .Values.mastodon.sidekiqUniversalQueues }}
+          - '-q'
+          - {{ . | quote }}
+          {{- end }}
         env:
           {{- include "mastodon.runtimeEnv" . | nindent 10 }}
           MASTODON_PROMETHEUS_EXPORTER_ENABLED: {{ .Values.mastodon.monitoring.enabled | quote }}
@@ -527,6 +536,10 @@ controllers:
         resources:
           {{- toYaml $exporter.resources | nindent 10 }}
       {{ end }}
+{{- range $queue, $replicas := .Values.mastodon.replicas.sidekiqDedicated }}
+  sidekiq-{{ $queue }}:
+    {{- include "mastodon.sidekiqDedicatedController" (dict "root" $ "name" (printf "sidekiq-%s" $queue) "worker" (dict "queue" $queue)) | nindent 4 }}
+{{- end }}
   migrate:
     enabled: true
     type: 'job'
@@ -1570,6 +1583,15 @@ podMonitor:
     podMetricsEndpoints:
       - port: 'metrics'
         path: '/metrics'
+  {{- range $queue, $replicas := .Values.mastodon.replicas.sidekiqDedicated }}
+  sidekiq-{{ $queue }}:
+    enabled: true
+    controller:
+      identifier: {{ printf "sidekiq-%s" $queue | quote }}
+    podMetricsEndpoints:
+      - port: 'metrics'
+        path: '/metrics'
+  {{- end }}
 persistence:
   {{- if .Values.mastodon.monitoring.accountExporter.enabled }}
   account-exporter-config:
@@ -1603,6 +1625,13 @@ persistence:
           - path: '/opt/mastodon/config/initializers/zz_omniauth_host.rb'
             subPath: 'zz_omniauth_host.rb'
             readOnly: true
+      {{- range $queue, $replicas := .Values.mastodon.replicas.sidekiqDedicated }}
+      sidekiq-{{ $queue }}:
+        sidekiq:
+          - path: '/opt/mastodon/config/initializers/zz_omniauth_host.rb'
+            subPath: 'zz_omniauth_host.rb'
+            readOnly: true
+      {{- end }}
       migrate:
         migrate:
           - path: '/opt/mastodon/config/initializers/zz_omniauth_host.rb'
@@ -1631,6 +1660,13 @@ persistence:
           - path: '/tmp'
         sidekiq:
           - path: '/tmp'
+      {{- range $queue, $replicas := .Values.mastodon.replicas.sidekiqDedicated }}
+      sidekiq-{{ $queue }}:
+        tmp-permissions:
+          - path: '/tmp'
+        sidekiq:
+          - path: '/tmp'
+      {{- end }}
   tmp:
     type: 'emptyDir'
     advancedMounts:

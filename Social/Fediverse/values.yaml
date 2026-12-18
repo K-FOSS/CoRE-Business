@@ -85,10 +85,27 @@ mastodon:
     web: 3
     streaming: 3
     sidekiq: 3
+    sidekiqDedicated:
+      default: 2
+      push: 1
+      ingress: 1
+      mailers: 1
+      pull: 1
+      fasp: 1
+      scheduler: 1
+  sidekiqUniversalQueues: ['default,8', 'push,6', 'ingress,4', 'mailers,2', 'pull,1', 'fasp,1']
   concurrency:
     webWorkers: 2
     maxThreads: 2
     sidekiqThreads: 2
+    sidekiqDedicated:
+      default: 2
+      push: 2
+      ingress: 2
+      mailers: 1
+      pull: 2
+      fasp: 1
+      scheduler: 1
   autoscaling:
     web:
       minReplicas: 3
@@ -190,6 +207,49 @@ mastodon:
         memory: '1Gi'
       limits:
         memory: '4Gi'
+    sidekiqDedicated:
+      default:
+        requests:
+          cpu: '250m'
+          memory: '1Gi'
+        limits:
+          memory: '4Gi'
+      push:
+        requests:
+          cpu: '250m'
+          memory: '1Gi'
+        limits:
+          memory: '4Gi'
+      ingress:
+        requests:
+          cpu: '250m'
+          memory: '1Gi'
+        limits:
+          memory: '4Gi'
+      mailers:
+        requests:
+          cpu: '100m'
+          memory: '512Mi'
+        limits:
+          memory: '2Gi'
+      pull:
+        requests:
+          cpu: '250m'
+          memory: '1Gi'
+        limits:
+          memory: '4Gi'
+      fasp:
+        requests:
+          cpu: '100m'
+          memory: '512Mi'
+        limits:
+          memory: '2Gi'
+      scheduler:
+        requests:
+          cpu: '100m'
+          memory: '512Mi'
+        limits:
+          memory: '2Gi'
     migrate:
       requests:
         cpu: '500m'

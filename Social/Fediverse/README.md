@@ -9,8 +9,9 @@ It also has disabled [Sharkey](https://joinsharkey.org/) support, based on the
 [upstream Sharkey project](https://activitypub.software/TransFem-org/Sharkey),
 for a `mylogin.social` instance. Its site-local Dragonfly endpoint and Secret
 are intentionally left for the owning ApplicationSet to inject before activation.
-Mastodon web, streaming, Sidekiq and database migrations are rendered through
-Common. The public [Gateway API](https://gateway-api.sigs.k8s.io/) route sends
+Mastodon web, streaming, universal and queue-specific Sidekiq workers, and
+database migrations are rendered through Common. The public
+[Gateway API](https://gateway-api.sigs.k8s.io/) route sends
 `/api/v1/streaming` to Mastodon’s streaming process and all other paths to web.
 The web rule targets the Common `web` Service by identifier; that Service sets
 `sessionAffinity: 'None'` so new connections can be distributed across ready
@@ -43,15 +44,14 @@ for streaming.
 Web, Sidekiq and migration workloads use the requested Chuckya nightly security
 image, pinned to an immutable GHCR manifest digest and source commit
 [`82f4403`](https://github.com/TheEssem/chuckya/commit/82f4403ea143730d6396ec78d05de8cc59e1f0fe).
-Streaming remains on Mastodon’s separate official `mastodon-streaming` 5.0.3
-image, also pinned to its immutable digest; the official container documentation
-uses that image for the streaming process. The Chuckya image identifies itself
-as `nightly.2026-12-18-security` and includes compiled assets. The
+Streaming uses the matching Chuckya `mastodon-streaming` nightly image, also
+pinned to its immutable multi-architecture GHCR manifest digest. The Chuckya
+image identifies itself as `nightly.2026-12-18-security` and includes compiled assets. The
 chart runs pre-deployment migrations with
 `SKIP_POST_DEPLOYMENT_MIGRATIONS=true` at sync wave `10`, rolls out web,
-streaming and Sidekiq at wave `20`, then runs post-deployment migrations at
-wave `30`. This matches the 4.7-to-5.0 upgrade path; back up PostgreSQL before
-reconciling the new image.
+streaming and all Sidekiq workers at wave `20`, then runs post-deployment
+migrations at wave `30`. This matches the 4.7-to-5.0 upgrade path; back up
+PostgreSQL before reconciling the new image.
 
 Each top-level service is independently controlled by its `enabled` value:
 `mastodon.enabled`, `bluesky.enabled`, `tranquil.enabled` and
@@ -87,15 +87,22 @@ at `bsky.mylogin.social`, backed by the public Bluesky AppView and the existing
 PDS login flow. The web client is configured with Tranquil as its AT Protocol
 PDS host, so its OAuth authorization and user session are handled by Tranquil;
 the public AppView remains used for app data. Users authenticate against
-`tranquil-pds.mylogin.space`; the web client hostname is not itself an AT
+`tranquil-pds.mylogin.space` while `pds.mylogin.social` is introduced as an
+additional Tranquil endpoint. The web client hostname is not itself an AT
 Protocol PDS endpoint. It uses a pinned Witchsky source revision with OAuth
-metadata generated for `bsky.mylogin.social`. K8GB publishes the site-local
-GSLB target `bsky.gslb.mylogin.space`; ordinary DNS/CNAME configuration remains
-outside this chart. The `bsky-web` Service is exported through Cilium
+metadata generated for `bsky.mylogin.social`. K8GB publishes the Tranquil
+route at `bsky-pds.gslb.mylogin.space`; a `DNSEndpoint` aliases
+`pds.mylogin.social` to that global name for internal and public DNS. The
+`bsky-web` Service is exported through Cilium
 ClusterMesh with shared service state and local endpoint affinity. The image is
 built by the
 repository's [Witchsky Forgejo workflow](../../.forgejo/workflows/witchsky.yaml)
 from the upstream [Witchsky fork](https://tangled.org/maelstrom.dev/witchsky.app-fork)
+Both the primary and K8GB Witchsky HTTPRoutes carry `mylogin.space/filter: anubis`
+to opt in to the shared [Backplane Security Filtering](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Security/Filtering/README.md)
+policy. Their `/` path rules send ordinary requests to Witchsky. The shared
+`anubis-challenge` HTTPRoute captures `/.within.website` and forwards challenge
+requests to Anubis, so that path is not sent to the Witchsky backend.
 
 The optional Elk client is served at `elk.mylogin.social` and is configured as
 a single-instance client for `mastodon.mylogin.space`. Elk uses Mastodon OAuth;
@@ -112,8 +119,14 @@ and published to the repository registry under the pinned source commit.
 When `tranquil.enabled` is true, the [Tranquil PDS](https://tangled.org/tranquil.farm/tranquil-pds)
 is deployed at `tranquil-pds.mylogin.space` with its own User, User-managed
 PostgreSQL database, username-derived S3 bucket, Vault-backed runtime Secret and
-HTTPRoute. The User XRD creates the PostgreSQL database and username bucket from
-the account username, which is also used directly in Tranquil’s `DATABASE_URL`.
+HTTPRoute. During the hostname migration, this remains its configured
+`PDS_HOSTNAME`; `pds.mylogin.social` is accepted as an additional route and
+user-handle domain. The shared GSLB route targets the same Tranquil Service,
+and the `pds.mylogin.social` CNAME points at `bsky-pds.gslb.mylogin.space`.
+The internal and public ExternalDNS selectors are carried on the separate
+`DNSEndpoint`, while the HTTPRoutes remain private Gateway routes. The User XRD
+creates the PostgreSQL database and username bucket from the account username,
+which is also used directly in Tranquil’s `DATABASE_URL`.
 Tranquil stores repository state in PostgreSQL and blobs in S3, so this
 chart does not create an application
 PVC for it. It does not share the existing PDS’s SQLite volume or signing
