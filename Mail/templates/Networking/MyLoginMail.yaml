@@ -10,7 +10,7 @@ metadata:
 
 spec:
   endpoints:
-    - dnsName: mylogin.space
+    - dnsName: mail.mylogin.space
       recordTTL: 180
       recordType: MX
       targets:

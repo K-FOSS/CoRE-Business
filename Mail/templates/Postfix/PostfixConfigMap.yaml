@@ -6,10 +6,11 @@ data:
   pgsql-relay-domains.cf: |
       # postgres config
       hosts = {{ .Values.site.psql.hostname }}
-    {{`
-      user = {{ .DatabaseUser }}
-      password = {{ .DatabasePassword }}
-      dbname = {{ .DatabaseDatabase }}`}}
+      {{`
+      user = {{ .Username }}
+      password = {{ .Password }}
+      dbname = {{ .Database }}
+      `}}
 
       query = SELECT domain FROM custom_domain WHERE domain='%s' AND verified=true
           UNION SELECT '%s' WHERE '%s' = '{{ .Values.email.domain }}' LIMIT 1;
@@ -17,10 +18,11 @@ data:
   pgsql-transport-maps.cf: |
       # postgres config
       hosts = {{ .Values.site.psql.hostname }}
-    {{`
-      user = {{ .DatabaseUser }}
-      password = {{ .DatabasePassword }}
-      dbname = {{ .DatabaseDatabase }}`}}
+      {{`
+      user = {{ .Username }}
+      password = {{ .Password }}
+      dbname = {{ .Database }}
+      `}}
 
       # forward to smtp:simplelogin-mailhandler.core-prod.svc.k0s.resolvemy.host:20381 for custom domain AND email domain
       query = SELECT 'smtp::20381' FROM custom_domain WHERE domain = '%s' AND verified=true

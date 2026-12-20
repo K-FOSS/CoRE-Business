@@ -29,8 +29,8 @@ controllers:
     containers:
       dovecot:
         image:
-          repository: 'dovecot/dovecot'
-          tag: '2.4.4@sha256:723e3392fe16c6fad8ddc605ea767cc01b4bad9cd9f13eb1dbac15e79c89b2d4'
+          repository: '{{ .Values.dovecot.image.repository }}'
+          tag: '{{ .Values.dovecot.image.tag }}@{{ .Values.dovecot.image.digest }}'
           pullPolicy: IfNotPresent
         securityContext:
           # Dovecot's master process starts as root so it can manage its

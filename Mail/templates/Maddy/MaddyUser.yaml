@@ -26,9 +26,6 @@ spec:
       name: {{ printf "%s-maddy-s3-user" .Release.Name | quote }}
       namespace: {{ .Release.Namespace | quote }}
 
-  groups:
-    - 'LDAPService'
-
   writeConnectionSecretToRef:
     name: {{ printf "%s-maddy-creds" .Release.Name | quote }}
 {{- end }}

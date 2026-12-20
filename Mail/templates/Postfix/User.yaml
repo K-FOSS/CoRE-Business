@@ -1,23 +1,25 @@
-{{- if eq (include "mail.managesCredentials" .) "true" }}
+{{- if and .Values.postfix.enabled (eq (include "mail.managesCredentials" .) "true") }}
 apiVersion: mylogin.space/v1alpha1
 kind: User
 metadata:
-  name: mail-postfix
+  name: mail-postfix-simplelogin
 
 spec:
-  name: 'Postfix'
+  name: 'postfix-{{ .Values.env }}-{{ .Values.cluster.name }}'
 
+  {{- if .Values.simplelogin.enabled }}
   psql:
     enabled: true
+    createUserDatabase: false
+    readOnly: true
     databases:
-      - 'simplelogin'
-
+      - '{{ .Values.simplelogin.enabled }}'
+    tables:
+      - 'custom_domain'
     crossplane:
-      crossplaneProvider: {{ .Values.site.psql.crossplaneProvider | quote }}
-      terraformProvider: {{ .Values.site.psql.terraformProvider | quote }}
-
-  groups:
-    - 'LDAPService'
+      crossplaneProvider: {{ required "psql.global.crossplaneProvider must be injected by the owning ApplicationSet" .Values.psql.global.crossplaneProvider | quote }}
+      terraformProvider: {{ required "psql.global.terraformProvider must be injected by the owning ApplicationSet" .Values.psql.global.terraformProvider | quote }}
+  {{- end }}
 
   writeConnectionSecretToRef:
     name: {{ printf "%s-postfix" .Release.Name | quote }}

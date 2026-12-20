@@ -58,8 +58,39 @@ email:
   postfix:
     server: 10.1.1.25
 
+# The owning ApplicationSet injects site-local and global PSQL endpoints and
+# provider configs used by the NS SSO User claims.
+psql:
+  siteLocal:
+    hostname: ''
+    crossplaneProvider: ''
+    terraformProvider: ''
+  global:
+    hostname: ''
+    crossplaneProvider: ''
+    terraformProvider: ''
+
 simplelogin:
   enabled: false
+
+  database: simplelogin
+
+
+postfix:
+  enabled: true
+
+  image:
+    repository: 'docker.io/kristianfoss/postfix'
+    tag: 'core'
+    digest: 'sha256:0a4d5d870b3cdb31fe1182272e32fe70fca2ab0648e7db3c85e9070ade9e2ff3'
+
+dovecot:
+  enabled: true
+
+  image:
+    repository: 'docker.io/dovecot/dovecot'
+    tag: '2.4.5'
+    digest: 'sha256:2564985c2ab4ed7e6390256ce6ecbe771c9a346241bc9e56f7d10585c7b51aa4'
 
 rspamd:
   image:
