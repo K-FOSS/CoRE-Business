@@ -3,7 +3,7 @@
 
 {{- define "mail.hardcodedValues" -}}
 global:
-  nameOverride: {{ .Release.Name | quote }}
+  nameOverride: core-mail
 
 defaultPodOptions:
   automountServiceAccountToken: false
@@ -74,9 +74,9 @@ controllers:
           type: 'RuntimeDefault'
     containers:
       maddy:
-        image:
-          repository: 'foxcpp/maddy'
-          tag: '0.9.8@sha256:f2396d08bad7cc3e2ec76422530a6310644ac03d435093991150486a791b08a2'
+        image: 
+          repository: '{{ .Values.maddy.image.repository }}'
+          tag: '{{ .Values.maddy.image.tag }}@{{ .Values.maddy.image.digest }}'
           pullPolicy: IfNotPresent
         securityContext:
           allowPrivilegeEscalation: false

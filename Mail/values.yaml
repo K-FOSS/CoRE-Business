@@ -92,6 +92,14 @@ dovecot:
     tag: '2.4.5'
     digest: 'sha256:2564985c2ab4ed7e6390256ce6ecbe771c9a346241bc9e56f7d10585c7b51aa4'
 
+maddy:
+  enabled: true
+
+  image:
+    repository: 'docker.io/foxcpp/maddy'
+    tag: '0.9.8'
+    digest: 'sha256:f2396d08bad7cc3e2ec76422530a6310644ac03d435093991150486a791b08a2'
+
 rspamd:
   image:
     repository: 'rspamd/rspamd'
