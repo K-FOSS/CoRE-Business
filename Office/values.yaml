@@ -75,7 +75,7 @@ collabora-online:
   image:
     repository: docker.io/collabora/code
     pullPolicy: IfNotPresent
-    # Overrides the image tag whose default is the chart appVersion.
+    # renovate: datasource=docker depName=docker.io/collabora/code
     tag: '26.04.7.1.1@sha256:4bd55e0ce1d019bd491c661136c69eac51d8e2d0b273ce3d3da33f54f2fc798d'
 
   terminationGracePeriodSeconds: 60
