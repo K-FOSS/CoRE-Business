@@ -2,8 +2,10 @@
 {{- include "bjw-s.common.loader.init" . }}
 
 {{- define "mail.hardcodedValues" -}}
+# yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s-labs/helm-charts/main/charts/library/common/values.schema.json
+
 global:
-  nameOverride: core-mail
+  fullnameOverride: core-mail
 
 defaultPodOptions:
   automountServiceAccountToken: false

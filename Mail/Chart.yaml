@@ -4,6 +4,7 @@ name: mail
 
 dependencies:
   - name: common
+    # renovate: datasource=helm depName=common registryUrl=https://bjw-s-labs.github.io/helm-charts/
     version: '5.1.0'
     repository: 'https://bjw-s-labs.github.io/helm-charts/'
 
@@ -13,5 +14,6 @@ dependencies:
   # https://artifacthub.int.mylogin.space/packages/helm/dkim-manager/dkim-manager
   #
   - name: dkim-manager
+    # renovate: datasource=helm depName=dkim-manager registryUrl=https://hsn723.github.io/dkim-manager
     version: 0.1.7
     repository: https://hsn723.github.io/dkim-manager
