@@ -543,7 +543,7 @@ nextcloud:
   image:
     repository: nextcloud
     # renovate: datasource=docker depName=docker.io/nextcloud
-    tag: '35.0.4-alpine3.24-php8.5-fpm@sha256:828a9c2430c1eaf2f314117d157dee3fefcfbfcd39632351871ce95db5d60401'
+    tag: '35.0.4-fpm-alpine@sha256:edaf0c30b96e15e0b5492eb6f9f6d78ae17265ed5fcd07908f6607f7c939a4e2'
     pullPolicy: Always
 
   email: 'nextcloud-core-prod@mail.mylogin.space'
