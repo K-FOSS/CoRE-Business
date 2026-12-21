@@ -52,5 +52,7 @@ data:
     `}}
 
     search_base = ou=users,dc=ldap,dc=mylogin,dc=space
-    query_filter = (&(objectClass=user)(ak-active=TRUE)(|(cn=%u)(mail=%s)))
-    result_attribute = cn
+    scope = special_result_attribute
+    query_filter = (&(objectClass=user)(ak-active=TRUE)(|(mail=%s)(cn=%u)))
+
+    result_attribute = mail
