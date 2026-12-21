@@ -1,0 +1,15 @@
+{{ $chart := index $.Subcharts "collabora-online" }}
+apiVersion: gateway.networking.k8s.io/v1alpha3
+kind: BackendTLSPolicy
+metadata:
+  name: collabora-backend-tls
+  namespace: your-collabora-namespace
+spec:
+  targetRefs:
+    - group: ""
+      kind: Service
+      name: {{ include "collabora-online.fullname" $chart }}
+      sectionName: http
+  validation:
+    hostname: collabora.mylogin.space
+    wellKnownCACertificates: System
