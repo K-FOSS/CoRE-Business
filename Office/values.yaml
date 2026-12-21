@@ -553,7 +553,8 @@ nextcloud:
   ##
   image:
     repository: nextcloud
-    tag: '35.0.3-fpm-alpine@sha256:1db6fbf7264ba9284e9b804dbb7ad38af6f1e3fce8378238366c74956dfc07fe'
+    # renovate: datasource=docker depName=docker.io/nextcloud
+    tag: '35.0.4-alpine3.24-php8.5-fpm@sha256:e06d193aefadb8eef751103db0f555f07aa01a1d29f3b2e0186e80d5ff38d3d5'
     pullPolicy: Always
 
   email: 'nextcloud-core-prod@mail.mylogin.space'
@@ -1844,18 +1845,7 @@ vikunja:
       # Note that parameters that are an array cannot be defined as environment variables (like the OpenID Connect settings). Use the vikunja.config Value for that.
       # @default -- See below
       env: []
-        # - name: VIKUNJA_SERVICE_JWTSECRET
-        #   value: myVeryComplexJWTSecret
-        # - name: VIKUNJA_DATABASE_TYPE
-        #   value: "postgres"
-        # - name: VIKUNJA_DATABASE_HOST
-        #   value: db
-        # - name: VIKUNJA_DATABASE_DATABASE
-        #   value: vikunja
-        # - name: VIKUNJA_DATABASE_USER
-        #   value: "vikunja"
-        # - name: VIKUNJA_DATABASE_PASSWORD
-        #   value: password
+
 
       volumeMounts:
         - name: vikunja-config
