@@ -293,6 +293,8 @@ collabora-online:
         namespace: core-prod
         sectionName: https-myloginspace
 
+    hostnames: 
+      - collabora.mylogin.space
     matches:
       - path:
           type: PathPrefix
@@ -1830,10 +1832,7 @@ vikunja:
       # -- Vikunja api image and tag
       image: vikunja/api:0.17.1
       imagePullPolicy: IfNotPresent
-      # -- You can declare most Vikunja parameters as environment variables.
-      # Please consult https://vikunja.io/docs/config-options/ to see all parameters.
-      # Note that parameters that are an array cannot be defined as environment variables (like the OpenID Connect settings). Use the vikunja.config Value for that.
-      # @default -- See below
+
       env: []
 
 
