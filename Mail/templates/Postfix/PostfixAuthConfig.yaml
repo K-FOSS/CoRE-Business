@@ -17,9 +17,9 @@ data:
     `}}
 
     search_base = ou=users,dc=ldap,dc=mylogin,dc=space
-    query_filter = (&(objectClass=user)(ak-active=TRUE)(|(mail=%s)(mailacceptinggeneralid=%s)(cn=%u)))
-    result_attribute = cn
-    result_format = %s@mail.mylogin.space
+    query_filter = (&(objectClass=user)(ak-active=TRUE)(|(mail=%s)(cn=%u)))
+
+    result_attribute = mail
 
   ldap.cf: |
     server_host = ldaps://{{ .Values.site.ldap.hostname }}:{{ .Values.site.ldap.port }}
