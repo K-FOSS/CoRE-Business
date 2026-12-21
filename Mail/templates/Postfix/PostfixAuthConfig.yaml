@@ -17,10 +17,9 @@ data:
     `}}
 
     search_base = ou=users,dc=ldap,dc=mylogin,dc=space
-    query_filter = (&(objectClass=user)(ak-active=TRUE)(|(cn=%u)(mail=%s)))
-    # Return the normal mail identity when present and the LDAP CN fallback
-    # for users whose entry does not have a mail attribute.
-    result_attribute = mail, cn
+    query_filter = (&(objectClass=user)(ak-active=TRUE)(|(mail=%s)(mailacceptinggeneralid=%s)(cn=%u)))
+    result_attribute = cn
+    result_format = %s@mail.mylogin.space
 
   ldap.cf: |
     server_host = ldaps://{{ .Values.site.ldap.hostname }}:{{ .Values.site.ldap.port }}
