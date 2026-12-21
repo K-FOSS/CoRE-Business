@@ -434,17 +434,6 @@ collabora-online:
 
     ingress:
       enabled: false
-      className: ""
-      annotations: {}
-      hosts:
-        - host: chart-example.local
-          paths:
-            - path: /
-              pathType: ImplementationSpecific
-      tls: []
-      #  - secretName: chart-example-tls
-      #    hosts:
-      #      - chart-example.local
 
     configuration: |
       {}
@@ -554,7 +543,7 @@ nextcloud:
   image:
     repository: nextcloud
     # renovate: datasource=docker depName=docker.io/nextcloud
-    tag: '35.0.4-alpine3.24-php8.5-fpm@sha256:e06d193aefadb8eef751103db0f555f07aa01a1d29f3b2e0186e80d5ff38d3d5'
+    tag: '35.0.4-alpine3.24-php8.5-fpm@sha256:828a9c2430c1eaf2f314117d157dee3fefcfbfcd39632351871ce95db5d60401'
     pullPolicy: Always
 
   email: 'nextcloud-core-prod@mail.mylogin.space'
