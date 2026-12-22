@@ -51,6 +51,8 @@ forecastle:
     deployment:
       replicas: 1
       revisionHistoryLimit: 2
+      args:
+        - '--cache-interval=30m'
       podSecurityContext:
         runAsUser: 10002
         runAsGroup: 10002
