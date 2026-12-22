@@ -467,6 +467,7 @@ tranquil:
   hostname: 'tranquil-pds.mylogin.space'
   additionalDomains:
     - 'pds.mylogin.social'
+    - '*.pds.mylogin.social'
   gslb:
     enabled: true
     hostname: 'bsky-pds.gslb.mylogin.space'
