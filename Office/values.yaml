@@ -496,11 +496,17 @@ nextcloud:
     - 'https://cyberchef.mylogin.space'
     - 'https://home.mylogin.space'
     - 'https://conotter.mylogin.space'
+    - 'https://idp.mylogin.space'
 
   httpRoute:
     enabled: true
     apiVersion: gateway.networking.k8s.io/v1
     kind: HTTPRoute
+    annotations:
+      forecastle.stakater.com/expose: 'true'
+      forecastle.stakater.com/instance: 'core'
+      forecastle.stakater.com/group: 'Tools'
+      forecastle.stakater.com/appName: 'CoRE-Nextcloud'
     labels:
       wan-mode: 'public'
       lan-mode: 'private'
