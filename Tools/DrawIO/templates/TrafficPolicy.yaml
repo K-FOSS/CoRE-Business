@@ -17,7 +17,6 @@ spec:
   circuitBreaker:
     maxConnections: {{ .Values.drawio.security.circuitBreaker.maxConnections }}
     maxPendingRequests: {{ .Values.drawio.security.circuitBreaker.maxPendingRequests }}
-    maxRequests: {{ .Values.drawio.security.circuitBreaker.maxRequests }}
     maxRetries: {{ .Values.drawio.security.circuitBreaker.maxRetries }}
   compressor:
     - minContentLength: 4096
