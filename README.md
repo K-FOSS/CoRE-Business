@@ -18,59 +18,6 @@ ApplicationSets under Backplane's `Apps/Business/` select clusters, choose a
 path in this repository and inject environment-specific values. Many use the
 `argocd-lovely-plugin` to combine Helm and Kustomize inputs.
 
-The active [AVoIP ApplicationSet](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Business/AVoIP.yaml)
-also provisions a retained, cluster-local RWX sound library shared by its
-Asterisk and FreeSWITCH workloads. The editor is protected on Homer's hostname
-with the existing Authentik access group. See the [sound library guide](AVoIP/docs/avoip/sound-library.md)
-for its data path, recording format, access boundary and verification steps.
-AVoIP's default Kamailio and RTPEngine listeners use each pod's address so
-locally emitted Homer traces identify their source; see [capture verification](AVoIP/docs/HOMER.md#verification).
-The [AVoIP registrar path](AVoIP/README.md) now uses a pod-specific TLS
-profile for FreeSWITCH's extension bridge, which sends no SNI, and defaults Kamailio core
-logging to level `1`.
-Kamailio uses private UDP NG control to RTPEngine with explicit command retries
-and periodic endpoint redetection after transient errors; see
-[RTPEngine recovery](AVoIP/docs/avoip/rtpengine-ha.md).
-The [AVoIP chart](AVoIP/README.md#named-kamailio-instances) now declares
-Kamailio as named instances; its active site lists are supplied by the
-[AVoIP ApplicationSet](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Business/AVoIP.yaml).
-The Admin catalog selects inbound DID destinations. Both sites currently send
-the voice DID to YVR extension `67` and the other DID to extension `66`;
-YXL uses the authenticated inter-site link. Each DID has a post-answer fax
-detection switch, with existing records enabled by default. See the
-[inbound routing guide](AVoIP/docs/PHONE-TREE.md).
-same guide for the managed call path and verification.
-The chart also has an [opt-in private Kamailio route](AVoIP/docs/KAMAILIO-VALUES.md)
-and [YVR Asterisk-to-carrier NANP calling](AVoIP/docs/OUTBOUND-PILOT.md)
-through the authenticated service path. A new desired-state change moves
-authorized YVR NANP calls through the HA FreeSWITCH Flowroute registration,
-while both sites register at their regional PoPs, inbound DIDs remain on
-Kamailio, and Kamailio/RTPEngine keep the carrier media path. FreeSWITCH
-includes its outbound codec preferences on the Flowroute leg so G.711 can be
-negotiated when the SIP Core leg uses another codec; see the
-[outbound setup](AVoIP/docs/OUTBOUND-PILOT.md). An [opt-in private registrar pilot](AVoIP/docs/INTERNAL-REGISTRAR.md)
-now renders a site-local PostgreSQL service identity and schema migration, but
-credential issuance and live registration for the private registrar are still
-open. The [AVoIP ApplicationSet](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Apps/Business/AVoIP.yaml)
-enables the carrier mTLS transport at YXL and YVR using each site's existing
-Vault `core-tls-vault` issuer, and configures YVR account `7101` for standard
-NANP outbound calls with the YVR Asterisk DID as caller ID. The Flowroute
-registration uses the existing Vault record and the West Oregon regional PoP.
-The YVR public IVR callback uses the main voice DID; Kamailio normalizes a
-digits-only NANP From user before enforcing the provider's verified caller ID
-list. See the [SIP Core callback route](AVoIP/docs/SIPCORE-HASS.md).
-The private registrar remains disabled. Certificate issuance and workload rollout require
-reconciliation. The configured YXL voice and FaxNumber routes use that carrier
-mTLS link to reach the YVR IVR and Asterisk respectively; see the
-[inter-site transfer guide](AVoIP/docs/INTERSITE-VOICE.md).
-The guide records the 2026-10-17 Flowroute to YXL to YVR call, the
-transaction-aware CANCEL correction, and FreeSWITCH's corrected inter-site
-header condition; an answered follow-up call is still required.
-Home1 does run the SIP Core WSS path with a three-replica Kamailio edge and the
-digest-pinned LF-heartbeat compatibility image; the dynamic registrar and
-first-party webphone work remains open. See the
-[Home Assistant SIP Core status](AVoIP/docs/SIPCORE-HASS.md#verified-pilot).
-
 ```text
 CoRE-Backplane Apps/Business ApplicationSet
   -> cluster-label selection
@@ -142,15 +89,22 @@ The chart uses the site PostgreSQL pooling endpoint with a bounded per-process
 connection pool; Mastodon read-replica routing is available as an opt-in value
 when the storage layer publishes a hot-replica endpoint.
 The chart scrapes streaming metrics natively and runs a pinned Ruby exporter
-sidecar in each Mastodon web and Sidekiq pod; Prometheus Operator monitors
-scrape all three workloads, and a Grafana dashboard ConfigMap is published.
+sidecar in each Mastodon web and Sidekiq pod. A weighted universal Sidekiq pool
+is supplemented by dedicated feed, federation, pull, mailer and FASP workers,
+with a singleton scheduler worker. Prometheus Operator PodMonitors scrape web,
+streaming and all Sidekiq workloads plus the separate account exporter, and a
+Grafana dashboard ConfigMap is published.
 Mastodon web and Sidekiq send sampled OpenTelemetry traces to the site Alloy
 OTLP/HTTP receiver.
-Mastodon runs Glitch-soc 5.0.0 with a 5,000-character post limit. Its Argo CD
-sync uses pre-deployment database migrations, updates web/streaming/Sidekiq,
+Mastodon runs Glitch-soc 5.0.1 with a 5,000-character post limit and allows 15
+pinned posts per account. Its Argo CD
+sync uses pre-deployment database migrations, updates web/streaming and all
+Sidekiq workers,
 then runs post-deployment migrations; back up PostgreSQL before upgrading.
 Web replicas prefer node spreading but may pack three or more pods on one node
-when needed; streaming retains strict node separation.
+when needed. Streaming prefers separate nodes and uses a `ScheduleAnyway`
+topology spread constraint with `maxSkew: 2`, allowing a second replica on a
+node when needed without enforcing a hard per-node cap.
 Tranquil uses its supported bounded SQLx pool against the same primary endpoint;
 its current release does not support a separate read-only database pool.
 
