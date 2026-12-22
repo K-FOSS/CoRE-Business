@@ -34,9 +34,9 @@ drawio:
       maxRetries: 3
 
   image:
-    repository: jgraph/drawio
-    tag: '32.5.5'
-    digest: 'sha256:16296fe9fd09eff92a3808cc674ce1883712c1b0bae5d48ccc30f9abf13c578b'
+    repository: docker.io/jgraph/drawio
+    tag: '33.0.7'
+    digest: 'sha256:1a8fd68d7eb287b50814be5b8e7a80b5f906100ac3f69de5256205b4793c0691'
     pullPolicy: 'IfNotPresent'
 
 route:
@@ -45,7 +45,7 @@ route:
       forecastle.stakater.com/expose: 'true'
       forecastle.stakater.com/instance: 'core'
       forecastle.stakater.com/group: 'Tools'
-      forecastle.stakater.com/appName: 'DrawIO'
+      forecastle.stakater.com/appName: 'CoRE-DrawIO'
     labels:
       mylogin.space/filter: 'anubis'
   drawio-k8gb:
