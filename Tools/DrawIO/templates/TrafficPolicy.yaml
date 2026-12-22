@@ -10,10 +10,7 @@ spec:
   timeout:
     http:
       requestTimeout: {{ .Values.drawio.security.requestTimeout | quote }}
-  rateLimit:
-    local:
-      requests: {{ .Values.drawio.security.rateLimit.requests }}
-      unit: {{ .Values.drawio.security.rateLimit.unit | quote }}
+
 
   compressor:
     - minContentLength: 4096
