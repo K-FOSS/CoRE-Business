@@ -14,10 +14,7 @@ spec:
     local:
       requests: {{ .Values.drawio.security.rateLimit.requests }}
       unit: {{ .Values.drawio.security.rateLimit.unit | quote }}
-  circuitBreaker:
-    maxConnections: {{ .Values.drawio.security.circuitBreaker.maxConnections }}
-    maxPendingRequests: {{ .Values.drawio.security.circuitBreaker.maxPendingRequests }}
-    maxRetries: {{ .Values.drawio.security.circuitBreaker.maxRetries }}
+
   compressor:
     - minContentLength: 4096
       type: Zstd
