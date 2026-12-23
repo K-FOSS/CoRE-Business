@@ -58,7 +58,7 @@ data:
     #
     mail_driver = imapc
 
-    imapc_host = int-imap.mylogin.space
+    imapc_host = mail-store.int.mylogin.space
     imapc_ssl = imaps
     imapc_port = 993
 

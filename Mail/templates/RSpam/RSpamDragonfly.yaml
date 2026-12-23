@@ -15,7 +15,7 @@ kind: ExternalSecret
 metadata:
   name: 'business-mail-rspamd-dragonfly'
 spec:
-  refreshInterval: '30s'
+  refreshInterval: '{{ .Values.credentialsSync.refreshInterval }}'
   secretStoreRef:
     kind: {{ .Values.site.dragonfly.secretStoreRef.kind | quote }}
     name: {{ .Values.site.dragonfly.secretStoreRef.name | quote }}
