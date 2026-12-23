@@ -367,14 +367,16 @@ service:
       lan-mode: 'private'
       wan-mode: 'public'
     annotations:
-      external-dns.kubernetes.io/hostname: 'int-imap.mylogin.space'
+      external-dns.kubernetes.io/hostname: 'mailstore.mylogin.space'
+
       # TODO: Remove the legacy ExternalDNS annotation after all controllers use v0.22.0+.
-      external-dns.alpha.kubernetes.io/hostname: 'int-imap.mylogin.space'
+      external-dns.alpha.kubernetes.io/hostname: 'mail-store.mylogin.space'
     ports:
       imap-default:
         port: 143
         targetPort: imap
         appProtocol: imap
+
       imaps-default:
         port: 993
         targetPort: imaps
