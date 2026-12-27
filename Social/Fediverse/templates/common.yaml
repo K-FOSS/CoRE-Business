@@ -184,6 +184,7 @@ controllers:
   web:
     annotations:
       argocd.argoproj.io/sync-wave: '20'
+    {{- include "fediverse.podDisruptionBudget" . | nindent 4 }}
     minReadySeconds: 30
     replicas: {{ .Values.mastodon.replicas.web }}
     horizontalPodAutoscaler:
@@ -317,6 +318,7 @@ controllers:
   streaming:
     annotations:
       argocd.argoproj.io/sync-wave: '20'
+    {{- include "fediverse.podDisruptionBudget" . | nindent 4 }}
     minReadySeconds: 30
     replicas: {{ .Values.mastodon.replicas.streaming }}
     horizontalPodAutoscaler:
@@ -402,6 +404,7 @@ controllers:
   sidekiq:
     annotations:
       argocd.argoproj.io/sync-wave: '20'
+    {{- include "fediverse.podDisruptionBudget" . | nindent 4 }}
     minReadySeconds: 30
     replicas: {{ .Values.mastodon.replicas.sidekiq }}
     strategy: 'RollingUpdate'
@@ -987,6 +990,7 @@ controllers:
       type: 'deployment'
       forceRename: 'bsky-web'
       replicas: {{ .Values.bluesky.web.replicas }}
+      {{- include "fediverse.podDisruptionBudget" . | nindent 6 }}
       strategy: 'RollingUpdate'
       rollingUpdate:
         unavailable: 1
@@ -1048,6 +1052,7 @@ controllers:
       type: 'deployment'
       forceRename: 'fedi-elk'
       replicas: {{ .Values.elk.replicas }}
+      {{- include "fediverse.podDisruptionBudget" . | nindent 6 }}
       strategy: 'RollingUpdate'
       rollingUpdate:
         unavailable: 1
@@ -1298,6 +1303,7 @@ controllers:
   tranquil:
     type: 'deployment'
     replicas: {{ .Values.tranquil.replicas }}
+    {{- include "fediverse.podDisruptionBudget" . | nindent 4 }}
     horizontalPodAutoscaler:
       {{- toYaml .Values.tranquil.autoscaling | nindent 6 }}
     strategy: {{ .Values.tranquil.strategy | quote }}

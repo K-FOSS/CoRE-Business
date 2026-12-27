@@ -41,12 +41,13 @@ duration, and TCP connect timeout settings. The HTTPRoute gives media and
 profile-image uploads a longer deadline, keeps 45-second backend and 60-second
 request timeouts for ordinary web requests, and disables both route timeouts
 for streaming.
-Web, Sidekiq and migration workloads use the requested Chuckya nightly security
-image, pinned to an immutable GHCR manifest digest and source commit
+Web, Sidekiq and migration workloads use the latest Chuckya nightly image,
+pinned to an immutable GHCR manifest digest and source commit
 [`82f4403`](https://github.com/TheEssem/chuckya/commit/82f4403ea143730d6396ec78d05de8cc59e1f0fe).
 Streaming uses the matching Chuckya `mastodon-streaming` nightly image, also
 pinned to its immutable multi-architecture GHCR manifest digest. The Chuckya
-image identifies itself as `nightly.2026-12-18-security` and includes compiled assets. The
+image identifies itself as `nightly.2026-12-18`, includes compiled assets, and
+runs Node.js `26.15.1`. The
 chart runs pre-deployment migrations with
 `SKIP_POST_DEPLOYMENT_MIGRATIONS=true` at sync wave `10`, rolls out web,
 streaming and all Sidekiq workers at wave `20`, then runs post-deployment
@@ -73,9 +74,10 @@ no object-storage settings, so its media files use the retained PVC.
 
 When `bluesky.enabled` is true, this chart also deploys the official
 [Bluesky Personal Data Server](https://github.com/bluesky-social/pds), using
-[AT Protocol](https://atproto.com/) defaults and its pinned image digest. Its
-PDS Deployment, Service, retained Longhorn PVC and public HTTPRoute are kept
-under the separate `bluesky` values subtree. The PDS uses SQLite and site-local
+[AT Protocol](https://atproto.com/) defaults. The PDS image is pinned to
+release `0.4.7001`. Its Deployment, Service, retained Longhorn PVC and public
+HTTPRoute are kept under the separate `bluesky` values subtree. The PDS uses
+SQLite and site-local
 S3. By default, its JWT and PLC rotation secrets are generated once, pushed to
 Vault and pulled back into the runtime Secret; its admin password comes from the
 generated `password` in the Bluesky [mylogin.space User XRD](https://writemy.codes/CoRE/CoRE-Backplane/src/branch/main/Operations/SSO/User/templates/User/UserResourceDef.yaml)
@@ -113,7 +115,7 @@ Cilium ClusterMesh with local endpoint affinity. K8GB publishes
 `elk.mylogin.social` to that GSLB hostname. Browser CORS remains governed by
 the Mastodon API and OAuth endpoints; no wildcard CORS proxy is added here.
 Elk is built and published by the upstream [Elk project](https://github.com/elk-zone/elk)
-and uses its pinned GHCR image digest.
+and uses the `v1.0.1` release pinned by GHCR image digest.
 and published to the repository registry under the pinned source commit.
 
 When `tranquil.enabled` is true, the [Tranquil PDS](https://tangled.org/tranquil.farm/tranquil-pds)

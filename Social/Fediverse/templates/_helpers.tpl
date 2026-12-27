@@ -1,8 +1,16 @@
+{{- define "fediverse.podDisruptionBudget" -}}
+podDisruptionBudget:
+  maxUnavailable: 1
+{{- end -}}
+
 {{- define "mastodon.sidekiqDedicatedController" -}}
 annotations:
   argocd.argoproj.io/sync-wave: '20'
 minReadySeconds: 30
 replicas: {{ index .root.Values.mastodon.replicas.sidekiqDedicated .worker.queue }}
+{{- if gt (int (index .root.Values.mastodon.replicas.sidekiqDedicated .worker.queue)) 1 }}
+{{ include "fediverse.podDisruptionBudget" . }}
+{{- end }}
 {{- if eq .worker.queue "scheduler" }}
 strategy: 'Recreate'
 {{- else }}

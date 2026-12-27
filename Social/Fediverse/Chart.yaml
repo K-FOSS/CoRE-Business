@@ -17,5 +17,6 @@ sources:
   - 'https://atproto.com/specs/atp'
 dependencies:
   - name: 'common'
+    # renovate: datasource=helm depName=common registryUrl=https://bjw-s-labs.github.io/helm-charts/
     version: '5.0.1'
     repository: 'https://bjw-s-labs.github.io/helm-charts/'
