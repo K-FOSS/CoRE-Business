@@ -1,0 +1,15 @@
+apiVersion: v2
+name: 'core-business-social-keys'
+description: 'Self-hosted Keyoxide web interface using BJW-S Common'
+type: 'application'
+version: '1.0.0'
+appVersion: '5.1.0'
+kubeVersion: '>=1.31.0-0'
+home: 'https://keyoxide.org/'
+sources:
+  - 'https://codeberg.org/keyoxide/keyoxide-web'
+  - 'https://docs.keyoxide.org/advanced/self-hosting/'
+dependencies:
+  - name: 'common'
+    version: '5.0.1'
+    repository: 'https://bjw-s-labs.github.io/helm-charts/'

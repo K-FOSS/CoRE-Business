@@ -1,0 +1,59 @@
+{{- include "bjw-s.common.loader.init" . -}}
+{{- $_ := required "keyoxide.hostname is required" .Values.keyoxide.hostname -}}
+{{- if not (regexMatch "^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$" .Values.keyoxide.hostname) -}}
+{{- fail "keyoxide.hostname must be a public DNS hostname without scheme, port or wildcard" -}}
+{{- end -}}
+{{- $_ := required "cluster.name must be injected by the owning ApplicationSet" .Values.cluster.name -}}
+{{- $_ := required "datacenter must be injected by the owning ApplicationSet" .Values.datacenter -}}
+{{- $_ := required "region must be injected by the owning ApplicationSet" .Values.region -}}
+{{- $_ := required "gateway.name is required" .Values.gateway.name -}}
+{{- $_ := required "gateway.namespace is required" .Values.gateway.namespace -}}
+{{- $_ := required "gateway.sectionName is required" .Values.gateway.sectionName -}}
+{{- $env := dict -}}
+{{- $_ := set $env "DOMAIN" .Values.keyoxide.hostname -}}
+{{- $_ := set $env "ENABLE_PROXY_MODULE" "false" -}}
+{{- $_ := set $env "ENABLE_EXPERIMENTAL_CACHE" "true" -}}
+{{- $_ := set $env "ENABLE_EXPERIMENTAL_RATE_LIMITER" "true" -}}
+{{- $container := dict
+  "image" (dict
+    "repository" .Values.keyoxide.image.repository
+    "tag" .Values.keyoxide.image.tag
+    "pullPolicy" .Values.keyoxide.image.pullPolicy)
+  "env" $env
+  "securityContext" (dict
+    "allowPrivilegeEscalation" false
+    "capabilities" (dict "drop" (list "ALL"))
+    "seccompProfile" (dict "type" "RuntimeDefault"))
+  "resources" .Values.keyoxide.resources
+  "probes" (dict
+    "startup" (dict "enabled" true "type" "HTTP" "path" "/" "port" 3000 "spec" (dict "periodSeconds" 10 "timeoutSeconds" 5 "failureThreshold" 30))
+    "readiness" (dict "enabled" true "type" "HTTP" "path" "/" "port" 3000 "spec" (dict "periodSeconds" 10 "timeoutSeconds" 5))
+    "liveness" (dict "enabled" true "type" "HTTP" "path" "/" "port" 3000 "spec" (dict "periodSeconds" 30 "timeoutSeconds" 5 "failureThreshold" 5))) -}}
+{{- $_ := set .Values "controllers" (dict "keyoxide" (dict
+  "type" "deployment"
+  "replicas" 1
+  "pod" (dict
+    "automountServiceAccountToken" false
+    "securityContext" (dict
+      "runAsNonRoot" true
+      "runAsUser" 1000
+      "runAsGroup" 1000
+      "seccompProfile" (dict "type" "RuntimeDefault")))
+  "containers" (dict "keyoxide" $container))) -}}
+{{- $_ := set .Values "service" (dict "keyoxide" (dict
+  "controller" "keyoxide"
+  "ports" (dict "http" (dict "port" 3000 "protocol" "HTTP")))) -}}
+{{- $_ := set .Values "route" (dict "keyoxide" (dict
+  "kind" "HTTPRoute"
+  "annotations" (dict
+    "forecastle.stakater.com/expose" "true"
+    "forecastle.stakater.com/instance" "core"
+    "forecastle.stakater.com/appName" "Keyoxide"
+    "forecastle.stakater.com/group" "Social")
+  "labels" (dict "wan-mode" "public" "lan-mode" "private")
+  "rules" (list (dict
+    "matches" (list (dict "path" (dict "type" "PathPrefix" "value" "/")))
+    "backendRefs" (list (dict "identifier" "keyoxide" "port" 3000)))))) -}}
+{{- $_ := set .Values.route.keyoxide "hostnames" (list .Values.keyoxide.hostname) -}}
+{{- $_ := set .Values.route.keyoxide "parentRefs" (list (dict "kind" "Gateway" "name" .Values.gateway.name "namespace" .Values.gateway.namespace "sectionName" .Values.gateway.sectionName)) -}}
+{{- include "bjw-s.common.loader.generate" . -}}

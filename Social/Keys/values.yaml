@@ -1,0 +1,24 @@
+# Site values are injected by a future owning Backplane ApplicationSet.
+cluster:
+  name: ''
+
+datacenter: ''
+region: ''
+
+gateway:
+  name: 'main-gw'
+  namespace: 'core-prod'
+  sectionName: ''
+
+keyoxide:
+  hostname: ''
+  image:
+    repository: 'codeberg.org/keyoxide/keyoxide-web'
+    tag: '5.1.0'
+    pullPolicy: 'IfNotPresent'
+  resources:
+    requests:
+      cpu: '32m'
+      memory: '128Mi'
+    limits:
+      memory: '512Mi'
