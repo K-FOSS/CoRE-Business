@@ -50,10 +50,48 @@
     "forecastle.stakater.com/instance" "core"
     "forecastle.stakater.com/appName" "Keyoxide"
     "forecastle.stakater.com/group" "Social")
-  "labels" (dict "wan-mode" "public" "lan-mode" "private")
+  "labels" .Values.keyoxide.routeLabels
   "rules" (list (dict
     "matches" (list (dict "path" (dict "type" "PathPrefix" "value" "/")))
-    "backendRefs" (list (dict "identifier" "keyoxide" "port" 3000)))))) -}}
+    "backendRefs" (list (dict "identifier" "keyoxide" "port" 3000)))))
+  "keyoxideK8gb" (dict
+    "kind" "HTTPRoute"
+    "forceRename" "keyoxide-k8gb"
+    "labels" .Values.k8gb.routeLabels
+    "hostnames" (list .Values.k8gb.hostname)
+    "rules" (list (dict
+      "matches" (list (dict "path" (dict "type" "PathPrefix" "value" "/")))
+      "backendRefs" (list (dict "identifier" "keyoxide" "port" 3000)))))) -}}
 {{- $_ := set .Values.route.keyoxide "hostnames" (list .Values.keyoxide.hostname) -}}
 {{- $_ := set .Values.route.keyoxide "parentRefs" (list (dict "kind" "Gateway" "name" .Values.gateway.name "namespace" .Values.gateway.namespace "sectionName" .Values.gateway.sectionName)) -}}
+{{- $_ := set .Values.route.keyoxideK8gb "parentRefs" (list (dict "kind" "Gateway" "name" .Values.gateway.name "namespace" .Values.gateway.namespace "sectionName" .Values.gateway.sectionName)) -}}
+{{- $_ := set .Values "rawResources" (dict
+  "keyoxideGslb" (dict
+    "enabled" true
+    "forceRename" "keyoxide-gslb"
+    "namespace" .Release.Namespace
+    "manifest" (dict
+      "apiVersion" "k8gb.io/v1beta1"
+      "kind" "Gslb"
+      "metadata" (dict
+        "namespace" .Release.Namespace
+        "annotations" (dict "k8gb.io/hostname" .Values.k8gb.hostname))
+      "spec" (dict
+        "resourceRef" (dict "apiVersion" "gateway.networking.k8s.io/v1" "kind" "HTTPRoute" "name" "keyoxide-k8gb")
+        "strategy" (dict "type" .Values.k8gb.strategy "dnsTtlSeconds" .Values.k8gb.dnsTtlSeconds))))
+  "keyoxideDns" (dict
+    "enabled" true
+    "forceRename" "keyoxide-global-alias"
+    "namespace" .Release.Namespace
+    "manifest" (dict
+      "apiVersion" "externaldns.k8s.io/v1alpha1"
+      "kind" "DNSEndpoint"
+      "metadata" (dict
+        "namespace" .Release.Namespace
+        "labels" .Values.k8gb.dnsEndpointLabels)
+      "spec" (dict "endpoints" (list (dict
+        "dnsName" .Values.keyoxide.hostname
+        "recordType" "CNAME"
+        "recordTTL" 60
+        "targets" (list .Values.k8gb.hostname))))))) -}}
 {{- include "bjw-s.common.loader.generate" . -}}

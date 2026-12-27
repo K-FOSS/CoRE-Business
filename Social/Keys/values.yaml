@@ -12,6 +12,8 @@ gateway:
 
 keyoxide:
   hostname: ''
+  routeLabels:
+    lan-mode: 'private'
   image:
     repository: 'codeberg.org/keyoxide/keyoxide-web'
     tag: '5.1.0'
@@ -22,3 +24,13 @@ keyoxide:
       memory: '128Mi'
     limits:
       memory: '512Mi'
+
+k8gb:
+  hostname: 'ky.gslb.mylogin.space'
+  strategy: 'roundRobin'
+  dnsTtlSeconds: 30
+  routeLabels:
+    lan-mode: 'private'
+  dnsEndpointLabels:
+    lan-mode: 'private'
+    wan-mode: 'public'
