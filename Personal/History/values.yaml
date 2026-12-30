@@ -30,7 +30,7 @@ dawarich:
     - 'history.core-prod.svc.cluster.local'
   image:
     repository: 'docker.io/freikin/dawarich'
-    tag: '1.24.0@sha256:5634307e9c9a50abf86112dbda896ea20fc4116c51cf90e391b9c8633b563cf1'
+    tag: '1.26.6@sha256:6e2e6211595dc6c093c89395292fc850206ad88b569bbeb85806679ff3817c18'
     pullPolicy: 'IfNotPresent'
   database:
     # Defaults to psql-local.<cluster>.<datacenter>.<region>.mylogin.space.
