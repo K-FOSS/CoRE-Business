@@ -2,8 +2,8 @@ apiVersion: v2
 name: 'core-business-tasks'
 description: 'Donetick and HabitSync personal task and habit services using BJW-S Common'
 type: 'application'
-version: '1.0.0'
-appVersion: 'v0.1.79'
+version: '1.0.1'
+appVersion: 'v0.1.91'
 kubeVersion: '>=1.31.0-0'
 home: 'https://donetick.com/'
 sources:
